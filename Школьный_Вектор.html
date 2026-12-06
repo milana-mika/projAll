@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Школьный Вектор: Полигон Знаний</title>
+  <style>
+    :root {
+      --bg-dark: #060b16;
+      --bg-panel: rgba(15, 23, 42, 0.9);
+      --bg-card: rgba(30, 41, 59, 0.82);
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-violet: #a78bfa;
+      --accent-sky: #60a5fa;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-glow: rgba(56, 189, 248, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Верхний HUD */
+    .top-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-glow);
+      border-radius: 14px;
+      padding: 9px 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+    }
+
+    .hud-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tag-math { color: var(--accent-cyan); }
+    .tag-rus { color: var(--accent-emerald); }
+    .tag-cs { color: var(--accent-violet); }
+    .tag-hist { color: var(--accent-amber); }
+    .tag-geo { color: var(--accent-sky); }
+    .tag-bio { color: #4ade80; }
+
+    .mono {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: #cbd5e1;
+    }
+
+    .mono span.val {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .center-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      max-width: 60vw;
+    }
+
+    .center-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat-box {
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-value.score { color: var(--accent-amber); }
+    .stat-value.combo { color: var(--accent-emerald); }
+
+    /* Стили крупного цветного таймера с прогресс-баром */
+    .timer-box {
+      min-width: 112px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .timer-value {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 26px;
+      line-height: 1.05;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #38bdf8;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .timer-progress-track {
+      width: 100%;
+      height: 5px;
+      margin-top: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .timer-progress-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      transition: width 0.25s linear, background 0.25s ease;
+    }
+
+    /* Предупреждение: последние 19 секунд */
+    .timer-box.warning {
+      border-color: rgba(245, 158, 11, 0.75);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    }
+
+    .timer-box.warning .timer-value {
+      color: #fbbf24;
+      text-shadow: 0 0 14px rgba(245, 158, 11, 0.65);
+    }
+
+    .timer-box.warning .timer-progress-fill {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+
+    /* Критическое мигание: последние 10 секунд */
+    @keyframes timerCriticalPulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 20px rgba(244, 63, 94, 0.85);
+        background: rgba(136, 19, 55, 0.62);
+      }
+      50% {
+        opacity: 0.32;
+        transform: scale(1.07);
+        box-shadow: 0 0 6px rgba(244, 63, 94, 0.2);
+        background: rgba(15, 23, 42, 0.9);
+      }
+    }
+
+    .timer-box.critical {
+      border-color: #f43f5e;
+      animation: timerCriticalPulse 0.5s ease-in-out infinite;
+    }
+
+    .timer-box.critical .timer-value {
+      color: #fb7185;
+      text-shadow: 0 0 18px rgba(244, 63, 94, 0.95);
+    }
+
+    .timer-box.critical .timer-progress-fill {
+      background: #f43f5e;
+    }
+
+    .hearts {
+      font-size: 17px;
+      letter-spacing: 1.5px;
+      color: var(--accent-rose);
+    }
+
+    .live-subject-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 12px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      pointer-events: auto;
+      font-size: 12px;
+    }
+
+    .live-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    .speed-control {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.58);
+      min-width: 190px;
+    }
+
+    .speed-control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .speed-control output {
+      color: var(--accent-cyan);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .speed-control input[type="range"] {
+      display: block;
+      width: 100%;
+      margin: 4px 0 0;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .speed-scale {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 9px;
+    }
+
+    .btn-mini {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-mini:hover {
+      background: rgba(56, 189, 248, 0.28);
+      transform: translateY(-1px);
+    }
+
+    /* Нижняя панель выбора «патронов» */
+    .ammo-dock {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-glow);
+      border-radius: 18px;
+      padding: 9px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      z-index: 10;
+      max-width: 96vw;
+    }
+
+    .ammo-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .ammo-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .ammo-btn {
+      position: relative;
+      min-width: 58px;
+      height: 52px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.92);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .ammo-btn:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+
+    .ammo-btn.hint-correct {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.22);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.65);
+      color: #fde68a;
+    }
+
+    .ammo-btn.active {
+      background: rgba(16, 185, 129, 0.24);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+      transform: translateY(-3px) scale(1.04);
+      color: #6ee7b7;
+    }
+
+    .ammo-key {
+      position: absolute;
+      top: 3px;
+      left: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .ammo-btn.active .ammo-key {
+      color: #a7f3d0;
+    }
+
+    /* Всплывающее уведомление с пояснением или разбором ошибки */
+    #feedback-banner {
+      position: absolute;
+      top: 146px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 12;
+      text-align: center;
+      max-width: 88vw;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    #feedback-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(4px);
+    }
+
+    #feedback-banner.ok {
+      background: rgba(6, 78, 59, 0.94);
+      border: 1px solid var(--accent-emerald);
+      color: #d1fae5;
+    }
+
+    #feedback-banner.err {
+      background: rgba(136, 19, 55, 0.94);
+      border: 1px solid var(--accent-rose);
+      color: #ffe4e6;
+    }
+
+    /* Модальные окна */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 10, 22, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal {
+      background: #0f172a;
+      border: 1px solid var(--border-glow);
+      border-radius: 22px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal h1 {
+      margin: 0 0 6px 0;
+      font-size: 25px;
+      background: linear-gradient(90deg, #38bdf8, #34d399, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal p.subtitle {
+      margin: 0 0 16px 0;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .subject-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .subj-card-btn {
+      background: rgba(30, 41, 59, 0.72);
+      border: 2px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      padding: 10px 12px;
+      color: #f1f5f9;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .subj-card-btn:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .subj-card-btn.selected {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.14);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.22);
+    }
+
+    .subj-card-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 3px;
+    }
+
+    .subj-card-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .difficulty-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .diff-btn {
+      flex: 1;
+      min-width: 210px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid rgba(56, 189, 248, 0.32);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .diff-btn:hover, .diff-btn.selected {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .diff-btn .title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 3px;
+      color: var(--accent-cyan);
+    }
+
+    .diff-btn .desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .music-upload {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    .music-upload input[type="file"] {
+      width: 100%;
+      color: var(--text-main);
+      font-size: 12px;
+    }
+
+    .music-upload .subj-card-desc { margin-top: 7px; }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #0284c7, #059669);
+      color: #fff;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .secondary-btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(30, 41, 59, 0.85);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 66px;
+      height: 66px;
+      border-radius: 18px;
+      font-size: 34px;
+      font-weight: 900;
+      margin-right: 16px;
+      border: 2px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .grade-5 { color: #10b981; background: rgba(16, 185, 129, 0.15); }
+    .grade-4 { color: #38bdf8; background: rgba(56, 189, 248, 0.15); }
+    .grade-3 { color: #f59e0b; background: rgba(245, 158, 11, 0.15); }
+    .grade-2 { color: #f43f5e; background: rgba(244, 63, 94, 0.15); }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .mistakes-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 16px 0;
+      padding-right: 4px;
+    }
+
+    .mistake-item {
+      background: rgba(30, 41, 59, 0.82);
+      border-left: 4px solid var(--accent-rose);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+    }
+
+    .mistake-item.learned {
+      border-left-color: var(--accent-emerald);
+    }
+
+    .mistake-word {
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .mistake-word span.highlight {
+      color: var(--accent-emerald);
+    }
+
+    .mistake-rule {
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-size: 12px;
+    }
+
+    .records-actions { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 18px; }
+    .records-table-wrap { overflow-x:auto; margin:8px 0 20px; border:1px solid rgba(56,189,248,.2); border-radius:12px; }
+    .records-table { width:100%; border-collapse:collapse; font-size:12px; min-width:640px; }
+    .records-table th, .records-table td { padding:9px 10px; text-align:left; border-bottom:1px solid rgba(148,163,184,.14); }
+    .records-table th { color:#7dd3fc; background:rgba(30,41,59,.85); position:sticky; top:0; }
+    .records-table tr:last-child td { border-bottom:0; }
+    .records-empty { color:var(--text-muted); padding:14px; text-align:center; font-size:13px; }
+    .achievement-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:9px; margin:10px 0 18px; }
+    .achievement-card { border:1px solid rgba(148,163,184,.22); background:rgba(30,41,59,.62); border-radius:12px; padding:10px 12px; transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; transform-origin:center; }
+    .achievement-card:hover { transform:scale(1.035); box-shadow:0 8px 22px rgba(0,0,0,.22); border-color:rgba(125,211,252,.5); position:relative; z-index:1; }
+    @media (prefers-reduced-motion: reduce) { .achievement-card { transition:none; } .achievement-card:hover { transform:none; } }
+    .achievement-card.unlocked { border-color:rgba(245,158,11,.65); background:rgba(120,75,10,.18); }
+    .achievement-title { font-size:13px; font-weight:800; color:#f8fafc; }
+    .achievement-desc { margin-top:4px; font-size:11.5px; color:var(--text-muted); line-height:1.4; }
+    .achievement-status { margin-top:7px; font-size:10px; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:.05em; }
+    .run-achievements { margin:10px 0 16px; padding:10px 12px; border-radius:12px; border:1px solid rgba(245,158,11,.35); background:rgba(120,75,10,.14); color:#fde68a; font-size:12px; line-height:1.5; }
+    .run-achievements:empty { display:none; }
+
+    @media (max-width: 900px) {
+      .hide-mobile { display: none; }
+      .center-hud { max-width: 94vw; }
+      .ammo-btn { min-width: 48px; height: 46px; font-size: 14px; padding: 4px 9px; }
+      .timer-value { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Верхняя панель HUD: Геометрия, Прогресс и Предмет, Информатика -->
+    <div class="top-hud">
+      <!-- Блок Математики и Геометрии -->
+      <div class="hud-card hide-mobile">
+        <div class="hud-title tag-math">📐 Геометрия и Векторы</div>
+        <div class="mono">
+          Курсор: (<span class="val" id="hud-mouse-x">0</span>, <span class="val" id="hud-mouse-y">0</span>)<br>
+          Вектор |v|: <span class="val" id="hud-vec-len">0</span> px<br>
+          Угол α (atan2): <span class="val" id="hud-angle-deg">0°</span> (<span class="val" id="hud-angle-rad">0.00</span> рад)
+        </div>
+      </div>
+
+      <!-- Центральный блок: очки, комбо, счётчик вопросов, таймер и быстрый выбор предмета -->
+      <div class="center-hud">
+        <div class="hud-card center-stats">
+          <div class="stat-box">
+            <div class="stat-label">Очки</div>
+            <div class="stat-value score" id="hud-score">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Комбо</div>
+            <div class="stat-value combo" id="hud-combo">x1</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Задания</div>
+            <div class="stat-value" id="hud-solved">0/15</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Щит</div>
+            <div class="hearts" id="hud-lives">♥♥♥♥♥</div>
+          </div>
+          <div class="stat-box timer-box" id="hud-timer-box">
+            <div class="stat-label">Осталось</div>
+            <div class="timer-value" id="hud-timer">15:00</div>
+            <div class="timer-progress-track">
+              <div class="timer-progress-fill" id="hud-timer-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="live-subject-bar">
+          <span style="color:#94a3b8; font-weight:600;">Предмет:</span>
+          <select class="live-select" id="live-subject-select" title="Сменить предмет">
+            <option value="ALL">🌐 Микс всех предметов</option>
+            <option value="RUS">📚 Русский язык</option>
+            <option value="MATH">📐 Математика</option>
+            <option value="CS">💻 Информатика</option>
+            <option value="HIST">🏛️ История</option>
+            <option value="GEO">🌍 География</option>
+            <option value="BIO">🧬 Биология</option>
+          </select>
+          <select class="live-select" id="live-level-select" title="Уровень сложности">
+            <option value="5-6">5–6 класс</option>
+            <option value="7-9">7–9 класс</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Блок Информатики и кнопки управления -->
+      <div class="hud-card">
+        <div class="hud-title tag-cs hide-mobile">💻 Информатика (Движок)</div>
+        <div class="mono hide-mobile">
+          Состояние: <span class="val" id="hud-state">MENU</span> | FPS: <span class="val" id="hud-fps">60</span><br>
+          Массивы: enemies[<span class="val" id="hud-enemies-count">0</span>], bullets[<span class="val" id="hud-bullets-count">0</span>]<br>
+          Коллизии: <span class="val">AABB (прямоуг.)</span>
+        </div>
+        <div class="speed-control">
+          <div class="speed-control-head">
+            <label for="drop-speed-slider">Скорость падения блоков</label>
+            <output id="drop-speed-value" for="drop-speed-slider">1,0×</output>
+          </div>
+          <input id="drop-speed-slider" type="range" min="0" max="2" step="0.1" value="1"
+                 aria-label="Скорость падения блоков с вопросами" />
+          <div class="speed-scale"><span>0× — остановка</span><span>2× — быстро</span></div>
+        </div>
+        <div class="hud-actions">
+          <button class="btn-mini" id="btn-pause" title="Пауза и журнал (P)">⏸ Пауза</button>
+          <button class="btn-mini" id="btn-journal" title="Журнал ошибок">📖 Журнал (<span id="journal-count">0</span>)</button>
+          <button class="btn-mini" id="btn-menu" title="Выбор предмета и уровня">🎯 Предметы</button>
+          <button class="btn-mini" id="btn-sound" title="Вкл/Выкл звук">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Баннер обратной связи с правилом или объяснением -->
+    <div id="feedback-banner"></div>
+
+    <!-- Нижняя панель выбора «патронов» (вариантов ответа) -->
+    <div class="ammo-dock">
+      <div class="ammo-hint">
+        Выберите «патрон»-ответ клавишами <b>1–6</b> или кликом, наведите вектор и выстрелите (<b>ЛКМ</b> / <b>Пробел</b>):
+      </div>
+      <div class="ammo-buttons" id="ammo-buttons"></div>
+    </div>
+
+    <!-- Стартовый экран с выбором предмета и класса -->
+    <div class="overlay" id="start-overlay">
+      <div class="modal">
+        <h1>Школьный Вектор: Полигон Знаний</h1>
+        <p class="subtitle">
+          Образовательный 2D-шутер с векторным прицелом, координатной сеткой и заданиями по шести школьным предметам.
+        </p>
+
+        <div class="section-label">Имя игрока</div>
+        <div class="music-upload" style="margin-bottom:16px;">
+          <input type="text" id="player-name" maxlength="24" placeholder="Введите имя игрока" autocomplete="nickname"
+                 style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(56,189,248,.45); background:#1e293b; color:#f8fafc; font-size:14px;">
+          <div class="subj-card-desc">Имя будет отображаться в таблице рекордов.</div>
+        </div>
+
+        <div class="section-label">1. Выберите предмет для тренировки</div>
+        <div class="subject-selector-grid" id="subject-cards">
+          <button class="subj-card-btn selected" data-subject="ALL">
+            <div class="subj-card-title">🌐 Микс всех предметов</div>
+            <div class="subj-card-desc">Случайные задания по русскому языку, математике, информатике, истории, географии и биологии.</div>
+          </button>
+          <button class="subj-card-btn" data-subject="RUS">
+            <div class="subj-card-title tag-rus">📚 Русский язык</div>
+            <div class="subj-card-desc">Орфограммы, чередующиеся гласные, приставки пре-/при- и з-/с, шипящие и ц.</div>
+          </button>
+          <button class="subj-card-btn" data-subject="MATH">
+            <div class="subj-card-title tag-math">📐 Математика</div>
+            <div class="subj-card-desc">Уравнения, дроби, степени, площади, углы и формулы алгебры и геометрии.</div>
+          </button>
+          <button class="subj-card-btn" data-subject="CS">
+            <div class="subj-card-title tag-cs">💻 Информатика</div>
+            <div class="subj-card-desc">Системы счисления, логика, алгоритмы, структуры данных и единицы измерения.</div>
+          </button>
+          <button class="subj-card-btn" data-subject="HIST">
+            <div class="subj-card-title tag-hist">🏛️ История</div>
+            <div class="subj-card-desc">Даты, события, реформы, термины и личности истории России и мира.</div>
+          </button>
+          <button class="subj-card-btn" data-subject="GEO">
+            <div class="subj-card-title tag-geo">🌍 География</div>
+            <div class="subj-card-desc">Материки, океаны, реки, столицы, климат и природные зоны Земли.</div>
+          </button>
+          <button class="subj-card-btn" data-subject="BIO">
+            <div class="subj-card-title tag-bio">🧬 Биология</div>
+            <div class="subj-card-desc">Клетка, ткани, системы органов, царства живой природы, фотосинтез и экология.</div>
+          </button>
+        </div>
+
+        <div class="section-label">2. Выберите сложность игры</div>
+        <div class="difficulty-group game-difficulty-group">
+          <button class="diff-btn game-diff-btn selected" data-game-difficulty="easy">
+            <div class="title">Лёгкий</div>
+            <div class="desc">Подсказка правильного ответа при наведении. Скорость можно остановить. Стартовое время: 1 минута. За правильный ответ +10 сек., за ошибку −5 сек.</div>
+          </button>
+          <button class="diff-btn game-diff-btn" data-game-difficulty="medium">
+            <div class="title">Средний</div>
+            <div class="desc">Подсказка при наведении. Остановка недоступна, минимальная скорость — 0,3×. Стартовое время: 1 минута. За правильный ответ +10 сек., за ошибку −5 сек.</div>
+          </button>
+          <button class="diff-btn game-diff-btn" data-game-difficulty="hard">
+            <div class="title">Сложный</div>
+            <div class="desc">Без подсказок. Остановка недоступна, минимальная скорость — 0,5×. Стартовое время: 1 минута. За правильный ответ +10 сек., за ошибку −5 сек.</div>
+          </button>
+        </div>
+
+        <div class="section-label">3. Выберите уровень заданий</div>
+        <div class="difficulty-group">
+          <button class="diff-btn selected" data-level="5-6">
+            <div class="title">5–6 класс (Базовый уровень)</div>
+            <div class="desc">Фундаментальные темы средней школы, базовые понятия, правила и вычисления.</div>
+          </button>
+          <button class="diff-btn" data-level="7-9">
+            <div class="title">7–9 класс (Продвинутый уровень)</div>
+            <div class="desc">Более сложные правила, формулы, даты, логика, закономерности и процессы.</div>
+          </button>
+        </div>
+
+        <div class="section-label">4. Музыка во время игры (необязательно)</div>
+        <div class="music-upload">
+          <input type="file" id="music-file" accept="audio/*">
+          <div class="subj-card-desc" id="music-file-name">Выберите аудиофайл с устройства. Он будет повторяться по кругу во время игры.</div>
+        </div>
+
+        <button class="primary-btn" id="btn-start-game">Начать миссию (15 заданий)</button>
+        <button class="secondary-btn" id="btn-open-records-start" style="width:100%; margin-top:10px;">🏆 Рекорды и достижения</button>
+      </div>
+    </div>
+
+    <!-- Экран паузы и журнала ошибок -->
+    <div class="overlay hidden" id="journal-overlay">
+      <div class="modal">
+        <h1 id="journal-title">Пауза и Журнал ошибок</h1>
+        <p class="subtitle" id="journal-subtitle">
+          Здесь сохраняются задания, в которых были допущены ошибки или пропуски, с пояснениями правил и фактов.
+        </p>
+        <div class="mistakes-list" id="journal-list"></div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button class="primary-btn" id="btn-resume">Продолжить игру</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Экран итогов раунда -->
+    <div class="overlay hidden" id="gameover-overlay">
+      <div class="modal">
+        <div class="result-header">
+          <div class="grade-badge grade-5" id="final-grade">5</div>
+          <div>
+            <h1 id="final-title" style="margin-bottom: 4px;">Миссия выполнена!</h1>
+            <div id="final-stats" style="font-size: 13.5px; color: #cbd5e1;"></div>
+          </div>
+        </div>
+
+        <div id="run-achievements" class="run-achievements"></div>
+        <div style="font-size: 13px; font-weight: 700; color: #94a3b8; margin-bottom: 6px;">
+          Разбор ошибок и трудных вопросов:
+        </div>
+        <div class="mistakes-list" id="final-mistakes-list"></div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="secondary-btn" id="btn-back-menu">Сменить предмет</button>
+          <button class="secondary-btn" id="btn-open-records-result">🏆 Рекорды</button>
+          <button class="primary-btn" style="flex: 1; min-width: 200px;" id="btn-restart">Сыграть ещё раз</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Таблица рекордов и коллекция достижений -->
+    <div class="overlay hidden" id="records-overlay">
+      <div class="modal">
+        <h1>🏆 Рекорды и достижения</h1>
+        <p class="subtitle">Результаты сохраняются в этом браузере на данном устройстве. Новые рекорды добавляются автоматически после завершения каждой миссии.</p>
+        <div class="section-label">Лучшие результаты — топ 10</div>
+        <div id="records-table-container" class="records-table-wrap"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px;">
+          <div class="section-label" style="margin:0;">Коллекция достижений</div>
+          <button class="btn-mini" id="btn-reset-achievements" type="button" style="border-color:#f59e0b;color:#fde68a;">Сбросить достижения</button>
+        </div>
+        <div id="achievements-container" class="achievement-grid"></div>
+        <div class="records-actions">
+          <button class="primary-btn" id="btn-close-records">Вернуться в игру</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. МНОГОПРЕДМЕТНАЯ БАЗА ЗАДАНИЙ (6 ПРЕДМЕТОВ × 2 УРОВНЯ СЛОЖНОСТИ)
+     * =========================================================================
+     */
+    const SUBJECT_META = {
+      ALL:  { name: 'Микс всех предметов', short: 'Микс', color: '#a78bfa' },
+      RUS:  { name: 'Русский язык', short: 'Рус. яз.', color: '#10b981' },
+      MATH: { name: 'Математика', short: 'Матем.', color: '#38bdf8' },
+      CS:   { name: 'Информатика', short: 'Информ.', color: '#c084fc' },
+      HIST: { name: 'История', short: 'История', color: '#f59e0b' },
+      GEO:  { name: 'География', short: 'Геогр.', color: '#60a5fa' },
+      BIO:  { name: 'Биология', short: 'Биол.', color: '#4ade80' }
+    };
+
+    const QUESTION_BANK = [
+      // ==================== РУССКИЙ ЯЗЫК (5-6) ====================
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: ш_пот', answer: 'Ё', distractors: ['О', 'А', 'Е', 'И', 'Ы'], explain: 'После шипящих в корне пишется Ё, если есть однокоренное слово с Е (шептать).' },
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: ш_рох', answer: 'О', distractors: ['Ё', 'А', 'Е', 'И', 'У'], explain: 'Слово-исключение: в корне после шипящей под ударением пишется О.' },
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: ц_плёнок', answer: 'Ы', distractors: ['И', 'Е', 'О', 'А', 'Ю'], explain: 'Слово-исключение после Ц (цыплёнок, цыган, на цыпочках, цыц) — пишется Ы.' },
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: ц_ркуль', answer: 'И', distractors: ['Ы', 'Е', 'О', 'А', 'Я'], explain: 'В корне слова после Ц обычно пишется буква И.' },
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: параш_т', answer: 'Ю', distractors: ['У', 'О', 'И', 'Ы', 'Е'], explain: 'Иноязычное слово-исключение после шипящей — пишется Ю.' },
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: л_сной', answer: 'Е', distractors: ['И', 'А', 'О', 'Я', 'Ы'], explain: 'Безударная проверяемая гласная в корне: проверочное слово — лЕс.' },
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: к_рандаш', answer: 'А', distractors: ['О', 'Е', 'И', 'Я', 'Ы'], explain: 'Словарное слово: первая безударная гласная — А.' },
+      { subject: 'RUS', level: '5-6', prompt: 'Слово: л_гушка', answer: 'Я', distractors: ['А', 'Е', 'И', 'О', 'Ы'], explain: 'Словарное слово (от устар. «лягать»): пишется Я.' },
+
+      // ==================== РУССКИЙ ЯЗЫК (7-9) ====================
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: пр_бежать', answer: 'И', distractors: ['Е', 'А', 'О', 'Ы', 'Я'], explain: 'Приставка ПРИ- пишется в значении приближения к цели.' },
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: пр_красный', answer: 'Е', distractors: ['И', 'А', 'О', 'Ы', 'Я'], explain: 'Приставка ПРЕ- близка по значению к слову «очень» (очень красивый).' },
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: бе_полезный', answer: 'С', distractors: ['З', 'Ш', 'Ж', 'Ч', 'Щ'], explain: 'Перед глухим согласным П на конце приставки пишется С.' },
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: ра_бежаться', answer: 'З', distractors: ['С', 'Ш', 'Ж', 'Ч', 'Щ'], explain: 'Перед звонким согласным Б на конце приставки пишется З.' },
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: р_стение', answer: 'А', distractors: ['О', 'Е', 'И', 'Я', 'Ы'], explain: 'Чередование РАСТ/РАЩ/РОС: перед СТ пишется буква А.' },
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: выр_сли', answer: 'О', distractors: ['А', 'Е', 'И', 'Я', 'Ы'], explain: 'Чередование РАСТ/РАЩ/РОС: перед С (без Т) пишется буква О.' },
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: прик_снуться', answer: 'О', distractors: ['А', 'Е', 'И', 'Я', 'Ы'], explain: 'Чередование КАС/КОС: без суффикса -А- после корня пишется О.' },
+      { subject: 'RUS', level: '7-9', prompt: 'Слово: рассч_тать', answer: 'И', distractors: ['Е', 'А', 'О', 'Ы', 'Я'], explain: 'Чередование ЧЕТ/ЧИТ: при наличии суффикса -А- пишется И.' },
+
+      // ==================== МАТЕМАТИКА (5-6) ====================
+      { subject: 'MATH', level: '5-6', prompt: '3/4 + 1/4 = ?', answer: '1', distractors: ['4/8', '1/2', '3/8', '2', '1/4'], explain: 'При сложении дробей с одинаковым знаменателем складываются числители: (3+1)/4 = 4/4 = 1.' },
+      { subject: 'MATH', level: '5-6', prompt: '15% от 200 = ?', answer: '30', distractors: ['15', '20', '45', '50', '60'], explain: '15% от 200 = 0,15 × 200 = 30.' },
+      { subject: 'MATH', level: '5-6', prompt: 'Площадь квадрата со стороной 9 см', answer: '81 см²', distractors: ['36 см²', '18 см²', '72 см²', '90 см²', '27 см²'], explain: 'Площадь квадрата S = a² = 9 × 9 = 81 см².' },
+      { subject: 'MATH', level: '5-6', prompt: 'Реши: 3x + 5 = 20; x = ?', answer: '5', distractors: ['15', '25', '3', '7', '8'], explain: '3x = 20 − 5 = 15, откуда x = 15 / 3 = 5.' },
+      { subject: 'MATH', level: '5-6', prompt: 'НОД чисел 12 и 18 равен:', answer: '6', distractors: ['3', '36', '2', '9', '12'], explain: 'Наибольший общий делитель чисел 12 и 18 — это 6.' },
+      { subject: 'MATH', level: '5-6', prompt: 'Сколько градусов в прямом угле?', answer: '90°', distractors: ['45°', '180°', '60°', '120°', '360°'], explain: 'Прямой угол равен ровно 90°.' },
+      { subject: 'MATH', level: '5-6', prompt: '2⁴ (два в четвёртой степени) =', answer: '16', distractors: ['8', '6', '12', '32', '24'], explain: '2⁴ = 2 × 2 × 2 × 2 = 16.' },
+      { subject: 'MATH', level: '5-6', prompt: 'Среднее арифметическое 4, 6 и 8:', answer: '6', distractors: ['18', '5', '7', '9', '12'], explain: '(4 + 6 + 8) / 3 = 18 / 3 = 6.' },
+
+      // ==================== МАТЕМАТИКА (7-9) ====================
+      { subject: 'MATH', level: '7-9', prompt: 'Формула (a + b)² раскрывается как:', answer: 'a² + 2ab + b²', distractors: ['a² + b²', 'a² − 2ab + b²', '2a + 2b', 'a² + ab + b²', '(a+b)(a−b)'], explain: 'Квадрат суммы равен квадрату первого выражения плюс удвоенное произведение плюс квадрат второго.' },
+      { subject: 'MATH', level: '7-9', prompt: 'Разность квадратов x² − 25 =', answer: '(x−5)(x+5)', distractors: ['(x−5)²', '(x+5)²', '(x−25)(x+1)', 'x(x−25)', '(5−x)²'], explain: 'a² − b² = (a − b)(a + b). Здесь a = x, b = 5.' },
+      { subject: 'MATH', level: '7-9', prompt: 'Сумма углов треугольника равна:', answer: '180°', distractors: ['90°', '270°', '360°', '120°', '100°'], explain: 'Теорема о сумме углов треугольника: в евклидовой геометрии она равна 180°.' },
+      { subject: 'MATH', level: '7-9', prompt: 'Реши уравнение: x² = 49', answer: 'x = ±7', distractors: ['x = 7', 'x = −7', 'x = 24,5', 'x = 14', 'корней нет'], explain: 'Квадрату числа 49 равны два противоположных числа: 7 и −7.' },
+      { subject: 'MATH', level: '7-9', prompt: 'Площадь прямоугольного треугольника:', answer: '½·a·b', distractors: ['a·b', '2(a+b)', 'a+b+c', 'πr²', 'a²+b²'], explain: 'Площадь прямоугольного треугольника равна половине произведения его катетов.' },
+      { subject: 'MATH', level: '7-9', prompt: 'Свойство степеней: aᵐ · aⁿ =', answer: 'aᵐ⁺ⁿ', distractors: ['aᵐ⁻ⁿ', 'aᵐⁿ', '(an)ᵐ', '2aᵐ⁺ⁿ', 'aᵐ/ⁿ'], explain: 'При умножении степеней с одинаковыми основаниями показатели складываются.' },
+      { subject: 'MATH', level: '7-9', prompt: 'sin(30°) равен:', answer: '0,5', distractors: ['1', '0', '√3/2', '√2/2', '−0,5'], explain: 'Табличное значение синуса угла 30° равно 1/2 = 0,5.' },
+      { subject: 'MATH', level: '7-9', prompt: 'Дискриминант D квадратного уравнения:', answer: 'b² − 4ac', distractors: ['b² + 4ac', '4ac − b²', '−b ± √D', '2a', 'a² + b²'], explain: 'Дискриминант квадратного трёхчлена ax² + bx + c вычисляется по формуле D = b² − 4ac.' },
+
+      // ==================== ИНФОРМАТИКА (5-6) ====================
+      { subject: 'CS', level: '5-6', prompt: 'Сколько бит в 1 байте?', answer: '8 бит', distractors: ['10 бит', '100 бит', '16 бит', '2 байта', '4 бита'], explain: 'Один байт стандартно состоит из 8 бит.' },
+      { subject: 'CS', level: '5-6', prompt: 'Алгоритм, где действия идут одно за другим:', answer: 'Линейный', distractors: ['Ветвление', 'Цикл', 'Рекурсия', 'Сортировка', 'Поиск'], explain: 'Линейный алгоритм — последовательность команд, выполняемых строго друг за другом.' },
+      { subject: 'CS', level: '5-6', prompt: 'Команда повторения действий в алгоритме:', answer: 'Цикл', distractors: ['Условие', 'Переменная', 'Ввод', 'Комментарий', 'Константа'], explain: 'Цикл позволяет многократно выполнять блок команд при заданном условии или счётчике.' },
+      { subject: 'CS', level: '5-6', prompt: 'Устройство для вывода зрительной информации:', answer: 'Монитор', distractors: ['Клавиатура', 'Мышь', 'Микрофон', 'Сканер', 'Джойстик'], explain: 'Монитор относится к устройствам вывода информации.' },
+      { subject: 'CS', level: '5-6', prompt: 'Как называется блок-схемный элемент «ромб»?', answer: 'Условие', distractors: ['Начало/Конец', 'Процесс', 'Ввод/Вывод', 'Связь', 'Массив'], explain: 'В блок-схемах ромб обозначает проверку условия и ветвление.' },
+      { subject: 'CS', level: '5-6', prompt: 'Минимальная единица измерения информации:', answer: 'Бит', distractors: ['Байт', 'Килобайт', 'Пиксель', 'Герц', 'Символ'], explain: 'Бит (0 или 1) — наименьшая единица количества информации.' },
+      { subject: 'CS', level: '5-6', prompt: '1 Кбайт (в двоичной системе) =', answer: '1024 байт', distractors: ['1000 байт', '512 байт', '2048 байт', '100 байт', '8000 байт'], explain: 'В двоичной системе 1 килобайт = 2¹⁰ байт = 1024 байта.' },
+      { subject: 'CS', level: '5-6', prompt: 'Файлы в ОС обычно организованы в виде:', answer: 'Дерева каталогов', distractors: ['Очереди', 'Графа-кольца', 'Таблицы', 'Стека', 'Матрицы'], explain: 'Файловая система чаще всего представляет собой иерархическое дерево папок (каталогов).' },
+
+      // ==================== ИНФОРМАТИКА (7-9) ====================
+      { subject: 'CS', level: '7-9', prompt: 'Число 101₂ в десятичной системе:', answer: '5', distractors: ['3', '7', '101', '6', '4'], explain: '1×2² + 0×2¹ + 1×2⁰ = 4 + 0 + 1 = 5₁₀.' },
+      { subject: 'CS', level: '7-9', prompt: 'Логическое И (конъюнкция) истинно, когда:', answer: 'Оба истинны', distractors: ['Хотя бы одно', 'Оба ложны', 'Всегда', 'Никогда', 'Чётное число'], explain: 'Операция И (∧) даёт 1 (истину) только тогда, когда истинны оба операнда.' },
+      { subject: 'CS', level: '7-9', prompt: 'Логическое ИЛИ (дизъюнкция) ложно, когда:', answer: 'Оба ложны', distractors: ['Хотя бы одно', 'Оба истинны', 'Всегда', 'Никогда', 'Нечётное'], explain: 'Операция ИЛИ (∨) даёт 0 (ложь) только тогда, когда ложны оба высказывания.' },
+      { subject: 'CS', level: '7-9', prompt: 'Индекс первого элемента массива в JS/Python:', answer: '0', distractors: ['1', '−1', 'n', 'length', '2'], explain: 'В большинстве современных языков программирования индексация массивов начинается с 0.' },
+      { subject: 'CS', level: '7-9', prompt: 'Сколько различных состояний несёт 3 бита?', answer: '8', distractors: ['3', '6', '9', '16', '4'], explain: 'Количество комбинаций для k бит равно 2ᵏ: 2³ = 8.' },
+      { subject: 'CS', level: '7-9', prompt: 'Логическое отрицание (НЕ / инверсия) от 1:', answer: '0', distractors: ['1', '2', 'true', 'null', '−1'], explain: 'Операция НЕ меняет логическое значение на противоположное: ¬1 = 0.' },
+      { subject: 'CS', level: '7-9', prompt: 'Структура данных «последним пришёл — первым вышел»:', answer: 'Стек', distractors: ['Очередь', 'Массив', 'Множество', 'Словарь', 'Дерево'], explain: 'Стек работает по принципу LIFO (Last In, First Out).' },
+      { subject: 'CS', level: '7-9', prompt: 'Мощность алфавита для 16 символов (i бит):', answer: '4 бита', distractors: ['2 бита', '8 бит', '16 бит', '1 бит', '6 бит'], explain: 'По формуле N = 2ⁱ: 16 = 2⁴, значит на один символ приходится 4 бита.' },
+
+      // ==================== ИСТОРИЯ (5-6) ====================
+      { subject: 'HIST', level: '5-6', prompt: 'Какой город — «мать городов русских»?', answer: 'Киев', distractors: ['Новгород', 'Москва', 'Владимир', 'Суздаль', 'Рязань'], explain: 'В «Повести временных лет» Киев назван «матерью городов русских».' },
+      { subject: 'HIST', level: '5-6', prompt: 'Кто крестил Русь в 988 году?', answer: 'Владимир Святой', distractors: ['Ярослав Мудрый', 'Олег Вещий', 'Иван Грозный', 'Пётр I', 'Александр Невский'], explain: 'Крещение Руси связано с князем Владимиром Святославичем (988 г.).' },
+      { subject: 'HIST', level: '5-6', prompt: 'Первая столица Древнего Египта / центр пирамид:', answer: 'Мемфис / Гиза', distractors: ['Рим', 'Афины', 'Вавилон', 'Карфаген', 'Троя'], explain: 'Великие пирамиды находятся в Гизе близ древнего Мемфиса.' },
+      { subject: 'HIST', level: '5-6', prompt: 'Древнегреческий учёный, «Эврика!»:', answer: 'Архимед', distractors: ['Сократ', 'Платон', 'Геродот', 'Гомер', 'Перикл'], explain: 'Архимед — знаменитый математик и механик Древней Греции.' },
+      { subject: 'HIST', level: '5-6', prompt: 'Главнокомандующий в Ледовом побоище (1242):', answer: 'Александр Невский', distractors: ['Дмитрий Донской', 'Святослав', 'Владимир Мономах', 'Иван III', 'Минин'], explain: 'В 1242 году князь Александр Невский разбил рыцарей на Чудском озере.' },
+      { subject: 'HIST', level: '5-6', prompt: 'Куликовская битва произошла в:', answer: '1380 году', distractors: ['1242 году', '988 году', '1480 году', '1612 году', '1709 году'], explain: 'Куликовская битва состоялась 8 сентября 1380 года под предводительством Дмитрия Донского.' },
+      { subject: 'HIST', level: '5-6', prompt: 'Крупнейший город-государство Древней Греции:', answer: 'Афины', distractors: ['Карфаген', 'Фивы', 'Вавилон', 'Помпеи', 'Ур'], explain: 'Афины были одним из главных культурных и политических центров Древней Греции.' },
+      { subject: 'HIST', level: '5-6', prompt: 'Стояние на реке Угре и конец ордынского ига:', answer: '1480 год', distractors: ['1380 год', '1147 год', '1547 год', '1721 год', '1812 год'], explain: 'В 1480 году после стояния на Угре завершилась зависимость Руси от Орды.' },
+
+      // ==================== ИСТОРИЯ (7-9) ====================
+      { subject: 'HIST', level: '7-9', prompt: 'Год основания Санкт-Петербурга:', answer: '1703', distractors: ['1721', '1613', '1547', '1861', '1755'], explain: 'Санкт-Петербург основан Петром I в 1703 году.' },
+      { subject: 'HIST', level: '7-9', prompt: 'Отмена крепостного права в Российской империи:', answer: '1861 год', distractors: ['1762 год', '1812 год', '1905 год', '1825 год', '1881 год'], explain: 'Манифест об отмене крепостного права подписан Александром II в 1861 году.' },
+      { subject: 'HIST', level: '7-9', prompt: 'Полтавская битва в Северной войне прошла в:', answer: '1709 году', distractors: ['1700 году', '1721 году', '1812 году', '1775 году', '1689 году'], explain: 'Генеральное сражение Северной войны произошло под Полтавой в 1709 году.' },
+      { subject: 'HIST', level: '7-9', prompt: 'Первый русский император (с 1721 года):', answer: 'Пётр I', distractors: ['Иван IV', 'Александр I', 'Николай I', 'Павел I', 'Фёдор Алексеевич'], explain: 'Титул императора Пётр I принял в 1721 году после Ништадтского мира.' },
+      { subject: 'HIST', level: '7-9', prompt: 'Бородинское сражение произошло в:', answer: '1812 году', distractors: ['1805 году', '1814 году', '1853 году', '1861 году', '1799 году'], explain: 'Бородинское сражение между русской и наполеоновской армиями прошло в августе 1812 года.' },
+      { subject: 'HIST', level: '7-9', prompt: 'Основатель Московского университета (1755):', answer: 'М. В. Ломоносов', distractors: ['А. В. Суворов', 'Г. Р. Державин', 'Н. М. Карамзин', 'И. И. Ползунов', 'Ф. Ф. Ушаков'], explain: 'Московский университет открыт в 1755 году по инициативе М. В. Ломоносова и И. И. Шувалова.' },
+      { subject: 'HIST', level: '7-9', prompt: 'Смутное время на Руси закончилось в:', answer: '1613 году', distractors: ['1598 году', '1605 году', '1649 году', '1682 году', '1547 году'], explain: 'В 1613 году Земский собор избрал царём Михаила Романова, что ознаменовало выход из Смуты.' },
+      { subject: 'HIST', level: '7-9', prompt: 'Великая Французская революция началась в:', answer: '1789 году', distractors: ['1776 году', '1799 году', '1848 году', '1688 году', '1815 году'], explain: 'Взятие Бастилии и начало Великой Французской революции произошли в 1789 году.' },
+
+      // ==================== ГЕОГРАФИЯ (5-6) ====================
+      { subject: 'GEO', level: '5-6', prompt: 'Самый большой океан на Земле:', answer: 'Тихий', distractors: ['Атлантический', 'Индийский', 'Северный Ледовитый', 'Южный', 'Саргассов'], explain: 'Тихий океан — крупнейший по площади и глубине океан планеты.' },
+      { subject: 'GEO', level: '5-6', prompt: 'Самый большой материк по площади:', answer: 'Евразия', distractors: ['Африка', 'Северная Америка', 'Южная Америка', 'Австралия', 'Антарктида'], explain: 'Евразия занимает около трети всей площади суши Земли.' },
+      { subject: 'GEO', level: '5-6', prompt: 'Линия широты 0°, делящая Землю на полушария:', answer: 'Экватор', distractors: ['Гринвич', 'Тропик Рака', 'Полярный круг', 'Меридиан', 'Азимут'], explain: 'Экватор — самая длинная параллель с широтой 0°.' },
+      { subject: 'GEO', level: '5-6', prompt: 'Прибор для определения сторон горизонта:', answer: 'Компас', distractors: ['Барометр', 'Термометр', 'Гигрометр', 'Анемометр', 'Нивелир'], explain: 'Магнитный компас помогает ориентироваться по сторонам света.' },
+      { subject: 'GEO', level: '5-6', prompt: 'Самый маленький и сухой материк:', answer: 'Австралия', distractors: ['Антарктида', 'Европа', 'Африка', 'Южная Америка', 'Гренландия'], explain: 'Австралия — наименьший по площади материк Земли.' },
+      { subject: 'GEO', level: '5-6', prompt: 'Направление на север по азимуту соответствует:', answer: '0° (или 360°)', distractors: ['90°', '180°', '270°', '45°', '135°'], explain: 'Север соответствует азимуту 0° (или 360°), восток — 90°, юг — 180°, запад — 270°.' },
+      { subject: 'GEO', level: '5-6', prompt: 'Воздушная оболочка Земли называется:', answer: 'Атмосфера', distractors: ['Литосфера', 'Гидросфера', 'Биосфера', 'Мантия', 'Ноосфера'], explain: 'Атмосфера — газовая оболочка, окружающая Землю.' },
+      { subject: 'GEO', level: '5-6', prompt: 'Водная оболочка Земли называется:', answer: 'Гидросфера', distractors: ['Атмосфера', 'Литосфера', 'Биосфера', 'Ядро', 'Тропосфера'], explain: 'Гидросфера объединяет океаны, моря, реки, озёра, ледники и подземные воды.' },
+
+      // ==================== ГЕОГРАФИЯ (7-9) ====================
+      { subject: 'GEO', level: '7-9', prompt: 'Самое глубокое озеро в мире:', answer: 'Байкал', distractors: ['Каспийское', 'Виктория', 'Ладожское', 'Титикака', 'Онежское'], explain: 'Глубина озера Байкал достигает 1642 метров.' },
+      { subject: 'GEO', level: '7-9', prompt: 'Самая длинная река России (бассейн Волги — крупнейший):', answer: 'Обь (с Иртышом)', distractors: ['Дон', 'Печора', 'Нева', 'Кубань', 'Урал'], explain: 'Речная система Обь — Иртыш является самой протяжённой в России.' },
+      { subject: 'GEO', level: '7-9', prompt: 'Столица Японии:', answer: 'Токио', distractors: ['Сеул', 'Пекин', 'Киото', 'Бангкок', 'Ханой'], explain: 'Токио — столица и крупнейший город Японии.' },
+      { subject: 'GEO', level: '7-9', prompt: 'Столица Канады:', answer: 'Оттава', distractors: ['Торонто', 'Ванкувер', 'Монреаль', 'Квебек', 'Калгари'], explain: 'Столица Канады — город Оттава (а не Торонто или Монреаль).' },
+      { subject: 'GEO', level: '7-9', prompt: 'Природная зона с вечной мерзлотой и карликовыми берёзами:', answer: 'Тундра', distractors: ['Саванна', 'Степь', 'Тайга', 'Пустыня', 'Сельва'], explain: 'Тундра расположена в субарктическом поясе за Северным полярным кругом.' },
+      { subject: 'GEO', level: '7-9', prompt: 'Горы, разделяющие европейскую и азиатскую части России:', answer: 'Уральские', distractors: ['Кавказские', 'Алтай', 'Саяны', 'Хибины', 'Верхоянские'], explain: 'Уральские горы традиционно служат границей между Европой и Азией в пределах России.' },
+      { subject: 'GEO', level: '7-9', prompt: 'Самый полноводный материк (по стоку рек):', answer: 'Южная Америка', distractors: ['Африка', 'Евразия', 'Северная Америка', 'Австралия', 'Антарктида'], explain: 'В Южной Америке течёт самая полноводная река планеты — Амазонка.' },
+      { subject: 'GEO', level: '7-9', prompt: 'Прибор для измерения атмосферного давления:', answer: 'Барометр', distractors: ['Анемометр', 'Флюгер', 'Осадкомер', 'Сейсмограф', 'Спидометр'], explain: 'Барометр измеряет атмосферное давление (в мм рт. ст. или гПа).' },
+
+      // ==================== БИОЛОГИЯ (5-6) ====================
+      { subject: 'BIO', level: '5-6', prompt: 'Процесс образования органических веществ на свету:', answer: 'Фотосинтез', distractors: ['Дыхание', 'Транспирация', 'Брожение', 'Опыление', 'Гниение'], explain: 'В хлоропластах на свету из углекислого газа и воды образуются глюкоза и кислород.' },
+      { subject: 'BIO', level: '5-6', prompt: 'Органоид клетки растений, где идёт фотосинтез:', answer: 'Хлоропласт', distractors: ['Ядро', 'Митохондрия', 'Вакуоль', 'Рибосома', 'Лизосома'], explain: 'Хлоропласты содержат зелёный пигмент хлорофилл.' },
+      { subject: 'BIO', level: '5-6', prompt: 'Организмы, создающие органику из неорганики:', answer: 'Автотрофы', distractors: ['Гетеротрофы', 'Сапротрофы', 'Паразиты', 'Хищники', 'Редуценты'], explain: 'Автотрофы (например, зелёные растения) сами синтезируют органические вещества.' },
+      { subject: 'BIO', level: '5-6', prompt: 'Орган растения, закрепляющий его в почве:', answer: 'Корень', distractors: ['Лист', 'Цветок', 'Плод', 'Тычинка', 'Пестик'], explain: 'Корень удерживает растение в почве и поглощает воду с минеральными солями.' },
+      { subject: 'BIO', level: '5-6', prompt: 'Наука о грибах:', answer: 'Микология', distractors: ['Ботаника', 'Зоология', 'Экология', 'Анатомия', 'Цитология'], explain: 'Микология — раздел биологии, изучающий грибы.' },
+      { subject: 'BIO', level: '5-6', prompt: 'Клеточная стенка растений состоит в основном из:', answer: 'Целлюлозы', distractors: ['Хитина', 'Крахмала', 'Гликогена', 'Кератина', 'Глюкозы'], explain: 'Клеточная стенка растений образована целлюлозой (клетчаткой).' },
+      { subject: 'BIO', level: '5-6', prompt: 'Мужской орган цветка, образующий пыльцу:', answer: 'Тычинка', distractors: ['Пестик', 'Чашелистик', 'Лепесток', 'Семяпочка', 'Цветоложе'], explain: 'Тычинка состоит из тычиночной нити и пыльника, где созревает пыльца.' },
+      { subject: 'BIO', level: '5-6', prompt: 'Живые организмы, разрушающие органику до минералов:', answer: 'Редуценты', distractors: ['Продуценты', 'Консументы', 'Автотрофы', 'Фототрофы', 'Эпифиты'], explain: 'Редуценты (многие бактерии и грибы) разлагают мёртвую органику до неорганических веществ.' },
+
+      // ==================== БИОЛОГИЯ (7-9) ====================
+      { subject: 'BIO', level: '7-9', prompt: 'Энергетическая станция клетки (синтез АТФ):', answer: 'Митохондрия', distractors: ['Аппарат Гольджи', 'ЭПС', 'Лизосома', 'Клеточный центр', 'Ядрышко'], explain: 'В митохондриях происходит клеточное дыхание и запасается энергия в виде молекул АТФ.' },
+      { subject: 'BIO', level: '7-9', prompt: 'Сосуды, несущие кровь ОТ сердца:', answer: 'Артерии', distractors: ['Вены', 'Капилляры', 'Лимфатические', 'Альвеолы', 'Нейроны'], explain: 'Артерии — сосуды, по которым кровь движется от сердца к органам и тканям.' },
+      { subject: 'BIO', level: '7-9', prompt: 'Структурная и функциональная единица нервной системы:', answer: 'Нейрон', distractors: ['Нефрон', 'Эритроцит', 'Лейкоцит', 'Остеоцит', 'Хондроцит'], explain: 'Нейрон — нервная клетка, воспринимающая, обрабатывающая и передающая сигналы.' },
+      { subject: 'BIO', level: '7-9', prompt: 'Структурная единица почки человека:', answer: 'Нефрон', distractors: ['Нейрон', 'Альвеола', 'Ворсинка', 'Остеон', 'Тромбоцит'], explain: 'В нефронах происходит фильтрация крови и образование мочи.' },
+      { subject: 'BIO', level: '7-9', prompt: 'Клетки крови, переносящие кислород:', answer: 'Эритроциты', distractors: ['Лейкоциты', 'Тромбоциты', 'Фагоциты', 'Лимфоциты', 'Миоциты'], explain: 'Эритроциты содержат белок гемоглобин, присоединяющий кислород.' },
+      { subject: 'BIO', level: '7-9', prompt: 'Ткань, образующая кости и хрящи:', answer: 'Соединительная', distractors: ['Эпителиальная', 'Мышечная', 'Нервная', 'Покровная', 'Образовательная'], explain: 'Костная и хрящевая ткани относятся к видам соединительной ткани.' },
+      { subject: 'BIO', level: '7-9', prompt: 'Молекула, хранящая наследственную информацию:', answer: 'ДНК', distractors: ['АТФ', 'Гемоглобин', 'Крахмал', 'Инсулин', 'Хитин'], explain: 'Дезоксирибонуклеиновая кислота (ДНК) хранит генетический код организма.' },
+      { subject: 'BIO', level: '7-9', prompt: 'Гормон поджелудочной железы, снижающий сахар крови:', answer: 'Инсулин', distractors: ['Адреналин', 'Тироксин', 'Мелатонин', 'Кортизол', 'Окситоцин'], explain: 'Инсулин способствует усвоению глюкозы клетками и снижает её уровень в крови.' }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. ЗВУКОВОЙ СИНТЕЗАТОР WEB AUDIO API
+     * =========================================================================
+     */
+    class SoundFX {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, gainVal = 0.11, endFreq = null) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      shoot() { this.playTone(640, 'triangle', 0.11, 0.1, 230); }
+      hitCorrect() {
+        this.playTone(523.25, 'sine', 0.13, 0.13, 783.99);
+        setTimeout(() => this.playTone(1046.5, 'sine', 0.16, 0.11), 65);
+      }
+      hitWrong() { this.playTone(195, 'sawtooth', 0.24, 0.13, 110); }
+      damage() { this.playTone(140, 'square', 0.28, 0.14, 65); }
+      selectAmmo() { this.playTone(460, 'sine', 0.06, 0.07, 540); }
+      countdownTick(isCritical) {
+        if (isCritical) {
+          this.playTone(980, 'square', 0.09, 0.11, 720);
+        } else {
+          this.playTone(740, 'sine', 0.075, 0.09, 620);
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. СОСТОЯНИЕ ИГРЫ И КОНЕЧНЫЙ АВТОМАТ (MENU / PLAYING / PAUSED / GAMEOVER)
+     * =========================================================================
+     */
+    const GAME_STATE = {
+      MENU: 'MENU',
+      PLAYING: 'PLAYING',
+      PAUSED: 'PAUSED',
+      GAMEOVER: 'GAMEOVER'
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const sound = new SoundFX();
+
+    const TARGET_QUESTIONS = 15;
+    const SPRINTER_LIMIT_SECONDS = 90;
+
+    const state = {
+      mode: GAME_STATE.MENU,
+      subject: 'ALL',
+      level: '5-6',
+      gameDifficulty: 'easy',
+      timeRemaining: 60,
+      timerPaused: false,
+      elapsedTime: 0,
+      playerName: '',
+      lastBeepSecond: null,
+      score: 0,
+      combo: 1,
+      maxCombo: 1,
+      correctStreak: 0,
+      explosiveMode: false,
+      lives: 5,
+      solvedCount: 0,
+      width: window.innerWidth,
+      height: window.innerHeight,
+      turret: {
+        x: window.innerWidth / 2,
+        y: window.innerHeight - 116,
+        angle: -Math.PI / 2,
+        radius: 26,
+        recoil: 0
+      },
+      mouse: {
+        x: window.innerWidth / 2,
+        y: window.innerHeight / 2
+      },
+      ammoPalette: ['1', '2', '3', '4', '5', '6'],
+      selectedAmmoIndex: 0,
+      hoveredAnswer: null,
+      enemies: [],
+      bullets: [],
+      particles: [],
+      floatingTexts: [],
+      questionQueue: [],
+      mistakesLog: [],
+      spawnTimer: 0,
+      spawnInterval: 3.4,
+      dropSpeedMultiplier: 1,
+      musicObjectUrl: null,
+      lastTime: performance.now(),
+      fps: 60,
+      fpsTimer: 0,
+      frameCounter: 0
+    };
+
+    const ui = {
+      mouseX: document.getElementById('hud-mouse-x'),
+      mouseY: document.getElementById('hud-mouse-y'),
+      vecLen: document.getElementById('hud-vec-len'),
+      angleDeg: document.getElementById('hud-angle-deg'),
+      angleRad: document.getElementById('hud-angle-rad'),
+      score: document.getElementById('hud-score'),
+      combo: document.getElementById('hud-combo'),
+      solved: document.getElementById('hud-solved'),
+      lives: document.getElementById('hud-lives'),
+      gameState: document.getElementById('hud-state'),
+      fps: document.getElementById('hud-fps'),
+      enemiesCount: document.getElementById('hud-enemies-count'),
+      bulletsCount: document.getElementById('hud-bullets-count'),
+      journalCount: document.getElementById('journal-count'),
+      ammoButtons: document.getElementById('ammo-buttons'),
+      feedbackBanner: document.getElementById('feedback-banner'),
+      startOverlay: document.getElementById('start-overlay'),
+      journalOverlay: document.getElementById('journal-overlay'),
+      gameoverOverlay: document.getElementById('gameover-overlay'),
+      liveSubjectSelect: document.getElementById('live-subject-select'),
+      liveLevelSelect: document.getElementById('live-level-select'),
+      dropSpeedSlider: document.getElementById('drop-speed-slider'),
+      dropSpeedValue: document.getElementById('drop-speed-value'),
+      timer: document.getElementById('hud-timer'),
+      timerBox: document.getElementById('hud-timer-box'),
+      timerBar: document.getElementById('hud-timer-bar'),
+      playerName: document.getElementById('player-name'),
+      musicFile: document.getElementById('music-file'),
+      musicFileName: document.getElementById('music-file-name'),
+      recordsOverlay: document.getElementById('records-overlay'),
+      recordsTable: document.getElementById('records-table-container'),
+      achievements: document.getElementById('achievements-container'),
+      runAchievements: document.getElementById('run-achievements')
+    };
+
+    const gameMusic = new Audio();
+    gameMusic.loop = true;
+    gameMusic.volume = 0.55;
+
+    const GAME_DIFFICULTIES = {
+      easy: { label: 'Лёгкий', seconds: 60, minSpeed: 0, hints: true },
+      medium: { label: 'Средний', seconds: 60, minSpeed: 0.3, hints: true },
+      hard: { label: 'Сложный', seconds: 60, minSpeed: 0.5, hints: false }
+    };
+
+    function formatTimeMMSS(secondsFloat) {
+      const totalSeconds = Math.max(0, Math.ceil(secondsFloat));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function formatDurationMMSS(secondsInt) {
+      if (!Number.isFinite(secondsInt) || secondsInt < 0) return '—';
+      const totalSeconds = Math.round(secondsInt);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const totalDuration = GAME_DIFFICULTIES[state.gameDifficulty].seconds;
+      const totalSeconds = Math.max(0, Math.ceil(state.timeRemaining));
+      const ratio = Math.max(0, Math.min(1, state.timeRemaining / totalDuration));
+
+      ui.timer.textContent = formatTimeMMSS(state.timeRemaining) +
+        (state.mode === GAME_STATE.PLAYING && state.timerPaused ? ' ⏸' : '');
+      ui.timerBox.title = state.mode === GAME_STATE.PLAYING && state.timerPaused
+        ? 'Таймер остановлен (Alt+P — продолжить)' : 'Alt+P — остановить или продолжить таймер';
+      ui.timerBar.style.width = `${(ratio * 100).toFixed(2)}%`;
+
+      const isActive = state.mode === GAME_STATE.PLAYING;
+      const isCritical = isActive && totalSeconds > 0 && totalSeconds <= 10;
+      const isWarning = isActive && totalSeconds > 10 && totalSeconds <= 19;
+
+      ui.timerBox.classList.toggle('critical', isCritical);
+      ui.timerBox.classList.toggle('warning', isWarning);
+    }
+
+    let bannerTimeout = null;
+    function showFeedback(text, isOk) {
+      ui.feedbackBanner.textContent = text;
+      ui.feedbackBanner.className = 'show ' + (isOk ? 'ok' : 'err');
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => {
+        ui.feedbackBanner.classList.remove('show');
+      }, 3000);
+    }
+
+    function resizeCanvas() {
+      state.width = window.innerWidth;
+      state.height = window.innerHeight;
+      canvas.width = state.width;
+      canvas.height = state.height;
+      state.turret.x = state.width / 2;
+      state.turret.y = state.height - 116;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Формирует список вариантов-«патронов» (до 6 штук), обязательно включая
+     * правильные ответы всех текущих мишеней на экране.
+     */
+    function refreshAmmoPalette() {
+      const requiredAnswers = [];
+      const distractorPool = [];
+
+      for (const enemy of state.enemies) {
+        if (!requiredAnswers.includes(enemy.data.answer)) {
+          requiredAnswers.push(enemy.data.answer);
+        }
+        for (const d of enemy.data.distractors) {
+          if (!requiredAnswers.includes(d) && !distractorPool.includes(d)) {
+            distractorPool.push(d);
+          }
+        }
+      }
+
+      if (requiredAnswers.length === 0) {
+        const sample = state.questionQueue[state.questionQueue.length - 1] || QUESTION_BANK[0];
+        requiredAnswers.push(sample.answer);
+        distractorPool.push(...sample.distractors);
+      }
+
+      const prevSelected = state.ammoPalette[state.selectedAmmoIndex];
+      const merged = [...requiredAnswers];
+
+      for (const d of shuffleArray(distractorPool)) {
+        if (merged.length >= 6) break;
+        if (!merged.includes(d)) merged.push(d);
+      }
+
+      state.ammoPalette = shuffleArray(merged.slice(0, 6));
+
+      const idx = state.ammoPalette.indexOf(prevSelected);
+      state.selectedAmmoIndex = idx !== -1 ? idx : 0;
+      renderAmmoButtons();
+    }
+
+    function renderAmmoButtons() {
+      ui.ammoButtons.innerHTML = '';
+      state.ammoPalette.forEach((optionText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'ammo-btn' +
+          (idx === state.selectedAmmoIndex ? ' active' : '') +
+          (state.hoveredAnswer !== null && optionText === state.hoveredAnswer ? ' hint-correct' : '');
+        btn.innerHTML = `<span class="ammo-key">${idx + 1}</span><span>${optionText}</span>`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectAmmo(idx);
+        });
+        ui.ammoButtons.appendChild(btn);
+      });
+    }
+
+    function selectAmmo(index) {
+      if (index >= 0 && index < state.ammoPalette.length) {
+        state.selectedAmmoIndex = index;
+        sound.selectAmmo();
+        renderAmmoButtons();
+      }
+    }
+
+    function buildQuestionQueue(subject, level) {
+      let pool = QUESTION_BANK.filter(q => q.level === level);
+      if (subject !== 'ALL') {
+        const bySubj = pool.filter(q => q.subject === subject);
+        if (bySubj.length > 0) pool = bySubj;
+      }
+
+      if (pool.length < TARGET_QUESTIONS && subject !== 'ALL') {
+        const extra = QUESTION_BANK.filter(q => q.subject === subject && !pool.includes(q));
+        pool = [...pool, ...shuffleArray(extra)];
+      }
+
+      const shuffled = shuffleArray(pool);
+      const queue = [];
+      while (queue.length < TARGET_QUESTIONS) {
+        for (const item of shuffled) {
+          if (queue.length >= TARGET_QUESTIONS) break;
+          queue.push(item);
+        }
+      }
+      return queue;
+    }
+
+    function syncSelectorsUI() {
+      ui.liveSubjectSelect.value = state.subject;
+      ui.liveLevelSelect.value = state.level;
+
+      document.querySelectorAll('.subj-card-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.subject === state.subject);
+      });
+      document.querySelectorAll('.diff-btn:not(.game-diff-btn)').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.level === state.level);
+      });
+    }
+
+    // Локальный профиль: рекорды и достижения сохраняются в браузере игрока.
+    const PROFILE_STORAGE_KEY = 'schoolVectorProfileV1';
+    const ACHIEVEMENTS = [
+      { id: 'first_mission', icon: '🚀', title: 'Первый вылет', desc: 'Завершите свою первую игровую миссию.' },
+      { id: 'mission_complete', icon: '🎯', title: 'Миссия выполнена', desc: 'Ответьте на все 15 вопросов и завершите миссию.' },
+      { id: 'sprinter', icon: '⏱️', title: 'Спринтер', desc: 'Завершите миссию из 15 заданий не более чем за 01:30.' },
+      { id: 'no_mistakes', icon: '💎', title: 'Безупречность', desc: 'Завершите миссию без единой ошибки и пропуска.' },
+      { id: 'combo_5', icon: '🔥', title: 'Комбо-мастер', desc: 'Наберите серию из 5 правильных ответов подряд.' },
+      { id: 'combo_10', icon: '⚡', title: 'Неудержимый', desc: 'Наберите серию из 10 правильных ответов подряд.' },
+      { id: 'score_1500', icon: '🌟', title: 'Большой результат', desc: 'Наберите за одну миссию не менее 1500 очков.' },
+      { id: 'survivor', icon: '🛡️', title: 'Непробиваемый щит', desc: 'Завершите миссию, сохранив все 5 жизней.' },
+      { id: 'hard_win', icon: '👑', title: 'Эксперт полигона', desc: 'Завершите миссию на сложном уровне.' }
+    ];
+
+    function loadPlayerProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}');
+        return {
+          records: Array.isArray(saved.records) ? saved.records.map((record, index) => ({
+            ...record,
+            id: record.id || `legacy-${index}-${String(record.date || 'old').replace(/[^a-zA-Z0-9]/g, '')}`
+          })) : [],
+          achievements: saved.achievements && typeof saved.achievements === 'object' ? saved.achievements : {}
+        };
+      } catch (error) {
+        return { records: [], achievements: {} };
+      }
+    }
+
+    function savePlayerProfile(profile) {
+      try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)); }
+      catch (error) { showFeedback('Не удалось сохранить рекорды. Возможно, браузер ограничил локальное хранилище.', false); }
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+    }
+
+    function renderPlayerProfile() {
+      const profile = loadPlayerProfile();
+      const records = [...profile.records]
+        .sort((a, b) => b.score - a.score || b.accuracy - a.accuracy || (a.elapsed ?? Infinity) - (b.elapsed ?? Infinity))
+        .slice(0, 10);
+
+      if (!records.length) {
+        ui.recordsTable.innerHTML = '<div class="records-empty">Пока нет результатов. Сыграйте первую миссию, чтобы попасть в таблицу рекордов.</div>';
+      } else {
+        ui.recordsTable.innerHTML = `
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Игрок</th>
+                <th>Очки</th>
+                <th>Время</th>
+                <th>Сложность</th>
+                <th>Предмет</th>
+                <th>Точность</th>
+                <th>Дата</th>
+                <th>Действие</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${records.map((r, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td><b>${escapeHTML(r.playerName || 'Игрок')}</b></td>
+                  <td><b>${Number(r.score) || 0}</b></td>
+                  <td><span style="font-family:Consolas,monospace; color:#38bdf8; font-weight:700;">${escapeHTML(r.elapsedFormatted || formatDurationMMSS(Number(r.elapsed)))}</span></td>
+                  <td>${escapeHTML(r.difficulty)}</td>
+                  <td>${escapeHTML(r.subject)}</td>
+                  <td>${Number(r.accuracy) || 0}%</td>
+                  <td>${escapeHTML(r.dateLabel)}</td>
+                  <td><button class="btn-mini" type="button" data-delete-record="${escapeHTML(r.id)}" style="border-color:#f43f5e;color:#fecdd3;">Удалить</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      ui.achievements.innerHTML = ACHIEVEMENTS.map(a => {
+        const unlocked = Boolean(profile.achievements[a.id]);
+        const date = unlocked && profile.achievements[a.id].dateLabel
+          ? `<div class="achievement-status">Получено: ${escapeHTML(profile.achievements[a.id].dateLabel)}</div>`
+          : `<div class="achievement-status" style="color:#64748b;">Пока не получено</div>`;
+        return `<div class="achievement-card ${unlocked ? 'unlocked' : ''}"><div class="achievement-title">${a.icon} ${a.title}</div><div class="achievement-desc">${a.desc}</div>${date}</div>`;
+      }).join('');
+    }
+
+    function openRecords() {
+      renderPlayerProfile();
+      ui.recordsOverlay.classList.remove('hidden');
+    }
+
+    function closeRecords() {
+      ui.recordsOverlay.classList.add('hidden');
+    }
+
+    function saveCompletedRun(reason, grade) {
+      const profile = loadPlayerProfile();
+      const now = new Date();
+      const dateLabel = now.toLocaleDateString('ru-RU');
+      const subjectLabel = SUBJECT_META[state.subject]?.name || 'Микс всех предметов';
+      const attempts = state.solvedCount + state.mistakesLog.length;
+      const accuracy = attempts ? Math.round((state.solvedCount / attempts) * 100) : 0;
+      const elapsed = Math.max(0, Math.round(state.elapsedTime));
+      const elapsedFormatted = formatDurationMMSS(elapsed);
+      const completed = reason === 'complete' && state.lives > 0 && state.solvedCount >= TARGET_QUESTIONS;
+      const unlockedNow = [];
+
+      const unlock = id => {
+        if (!profile.achievements[id]) {
+          const achievement = ACHIEVEMENTS.find(a => a.id === id);
+          profile.achievements[id] = { date: now.toISOString(), dateLabel };
+          if (achievement) unlockedNow.push(`${achievement.icon} ${achievement.title}`);
+        }
+      };
+
+      if (!profile.records.length) unlock('first_mission');
+      if (completed) unlock('mission_complete');
+      if (completed && elapsed <= SPRINTER_LIMIT_SECONDS) unlock('sprinter');
+      if (completed && state.mistakesLog.length === 0) unlock('no_mistakes');
+      if (state.maxCombo >= 6) unlock('combo_5');
+      if (state.maxCombo >= 11) unlock('combo_10');
+      if (state.score >= 1500) unlock('score_1500');
+      if (completed && state.lives === 5) unlock('survivor');
+      if (completed && state.gameDifficulty === 'hard') unlock('hard_win');
+
+      const record = {
+        id: (crypto.randomUUID ? crypto.randomUUID() : `record-${Date.now()}-${Math.random().toString(36).slice(2)}`),
+        playerName: state.playerName || 'Игрок',
+        score: state.score,
+        difficulty: GAME_DIFFICULTIES[state.gameDifficulty].label,
+        subject: subjectLabel,
+        level: state.level + ' класс',
+        accuracy,
+        solved: state.solvedCount,
+        mistakes: state.mistakesLog.length,
+        maxCombo: state.maxCombo,
+        grade,
+        elapsed,
+        elapsedFormatted,
+        date: now.toISOString(),
+        dateLabel
+      };
+
+      profile.records.push(record);
+      profile.records.sort((a, b) => b.score - a.score || b.accuracy - a.accuracy || (a.elapsed ?? Infinity) - (b.elapsed ?? Infinity));
+      profile.records = profile.records.slice(0, 50);
+      savePlayerProfile(profile);
+      return { unlockedNow, elapsedFormatted };
+    }
+
+    function startGame() {
+      const enteredName = ui.playerName.value.trim();
+      if (!enteredName) {
+        ui.playerName.focus();
+        showFeedback('Введите имя игрока перед началом миссии.', false);
+        return;
+      }
+      state.playerName = enteredName.slice(0, 24);
+      sound.init();
+      syncSelectorsUI();
+
+      const difficulty = GAME_DIFFICULTIES[state.gameDifficulty];
+      state.timeRemaining = 60;
+      state.timerPaused = false;
+      state.elapsedTime = 0;
+      state.lastBeepSecond = null;
+      ui.dropSpeedSlider.min = String(difficulty.minSpeed);
+      if (Number(ui.dropSpeedSlider.value) < difficulty.minSpeed) {
+        ui.dropSpeedSlider.value = String(difficulty.minSpeed);
+      }
+      state.dropSpeedMultiplier = Number(ui.dropSpeedSlider.value);
+      ui.dropSpeedValue.textContent = state.dropSpeedMultiplier.toFixed(1).replace('.', ',') + '×';
+
+      state.mode = GAME_STATE.PLAYING;
+      state.score = 0;
+      state.combo = 1;
+      state.maxCombo = 1;
+      state.correctStreak = 0;
+      state.explosiveMode = false;
+      state.hoveredAnswer = null;
+      state.lives = 5;
+      state.solvedCount = 0;
+      state.enemies = [];
+      state.bullets = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.mistakesLog = [];
+      state.questionQueue = buildQuestionQueue(state.subject, state.level);
+      state.spawnTimer = 0.4;
+      state.spawnInterval = state.level === '5-6' ? 3.5 : 3.2;
+      state.lastTime = performance.now();
+
+      ui.startOverlay.classList.add('hidden');
+      ui.journalOverlay.classList.add('hidden');
+      ui.gameoverOverlay.classList.add('hidden');
+      ui.recordsOverlay.classList.add('hidden');
+
+      spawnEnemy();
+      refreshAmmoPalette();
+      updateTimerUI();
+      updateHUD();
+      if (gameMusic.src) gameMusic.play().catch(() => {
+        showFeedback('Браузер не разрешил автоматическое воспроизведение музыки. Нажмите «Продолжить» или выберите трек заново.', false);
+      });
+    }
+
+    function spawnEnemy() {
+      if (state.questionQueue.length === 0) return;
+      const qData = state.questionQueue.pop();
+
+      const textLen = qData.prompt.length;
+      const cardWidth = Math.min(Math.max(210, textLen * 10.5 + 48), Math.max(240, state.width - 50));
+      const cardHeight = 56;
+      const margin = cardWidth / 2 + 20;
+      const x = margin + Math.random() * Math.max(40, state.width - margin * 2);
+      const y = 144;
+
+      const baseSpeed = (state.level === '5-6' ? 32 : 38) + state.solvedCount * 1.4;
+      const speed = baseSpeed * state.dropSpeedMultiplier;
+
+      state.enemies.push({
+        x,
+        y,
+        width: cardWidth,
+        height: cardHeight,
+        baseSpeed,
+        speed,
+        data: qData,
+        flashColor: null,
+        flashTimer: 0,
+        wobblePhase: Math.random() * Math.PI * 2
+      });
+
+      refreshAmmoPalette();
+    }
+
+    function fireBullet() {
+      if (state.mode !== GAME_STATE.PLAYING) return;
+      const option = state.ammoPalette[state.selectedAmmoIndex];
+      if (!option) return;
+
+      const speed = 780;
+      const vx = Math.cos(state.turret.angle) * speed;
+      const vy = Math.sin(state.turret.angle) * speed;
+
+      const barrelLen = 36;
+      const startX = state.turret.x + Math.cos(state.turret.angle) * barrelLen;
+      const startY = state.turret.y + Math.sin(state.turret.angle) * barrelLen;
+
+      state.bullets.push({
+        x: startX,
+        y: startY,
+        vx,
+        vy,
+        radius: 16,
+        option
+      });
+
+      state.turret.recoil = 8;
+      sound.shoot();
+    }
+
+    function spawnParticles(x, y, color, count = 22) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 60 + Math.random() * 210;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.45 + Math.random() * 0.3,
+          maxLife: 0.75,
+          size: 3 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      state.floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1.25
+      });
+    }
+
+    function spawnQuestionExplosion(x, y) {
+      const colors = ['#fbbf24', '#fb7185', '#a78bfa', '#38bdf8', '#34d399', '#ffffff'];
+      for (let i = 0; i < 58; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 90 + Math.random() * 310;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const life = 0.65 + Math.random() * 0.55;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life,
+          maxLife: life,
+          size: 3 + Math.random() * 5,
+          color
+        });
+      }
+      addFloatingText(x, y - 24, 'БА-БАХ!', '#fbbf24');
+    }
+
+    function recordMistake(qData, userAnswer) {
+      const exists = state.mistakesLog.find(m => m.prompt === qData.prompt);
+      if (!exists) {
+        state.mistakesLog.push({
+          ...qData,
+          userAnswer: userAnswer || 'пропущено'
+        });
+      }
+      ui.journalCount.textContent = state.mistakesLog.length;
+    }
+
+    // Проверка столкновений методом AABB (Axis-Aligned Bounding Box)
+    function checkBulletEnemyCollision(bullet, enemy) {
+      const halfW = enemy.width / 2;
+      const halfH = enemy.height / 2;
+      return (
+        bullet.x + bullet.radius > enemy.x - halfW &&
+        bullet.x - bullet.radius < enemy.x + halfW &&
+        bullet.y + bullet.radius > enemy.y - halfH &&
+        bullet.y - bullet.radius < enemy.y + halfH
+      );
+    }
+
+    /**
+     * =========================================================================
+     * 4. ИГРОВОЙ ЦИКЛ: ГЕОМЕТРИЯ ВЕКТОРА, ТАЙМЕР И ФИЗИКА ДВИЖЕНИЯ
+     * =========================================================================
+     */
+    function update(dt) {
+      const dx = state.mouse.x - state.turret.x;
+      const dy = state.mouse.y - state.turret.y;
+
+      let rawAngle = Math.atan2(dy, dx);
+      if (rawAngle > -0.15 && rawAngle <= Math.PI / 2) rawAngle = -0.15;
+      if (rawAngle > Math.PI / 2 || rawAngle < -Math.PI + 0.15) rawAngle = -Math.PI + 0.15;
+
+      state.turret.angle = rawAngle;
+      const vectorLength = Math.hypot(dx, dy);
+      const deg = Math.round((-rawAngle * 180) / Math.PI);
+
+      ui.mouseX.textContent = Math.round(state.mouse.x);
+      ui.mouseY.textContent = Math.round(state.mouse.y);
+      ui.vecLen.textContent = Math.round(vectorLength);
+      ui.angleDeg.textContent = deg + '°';
+      ui.angleRad.textContent = (-rawAngle).toFixed(2);
+
+      if (state.mode !== GAME_STATE.PLAYING) return;
+
+      // Игровое время миссии учитывается всегда, но обратный отсчёт
+      // можно отдельно остановить секретной комбинацией Alt+P.
+      state.elapsedTime += dt;
+      if (!state.timerPaused) {
+        state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+        const wholeSecondsLeft = Math.ceil(state.timeRemaining);
+        updateTimerUI();
+
+        // Предупреждающий звуковой сигнал каждую секунду в последние 19 секунд
+        if (wholeSecondsLeft > 0 && wholeSecondsLeft <= 19 && wholeSecondsLeft !== state.lastBeepSecond) {
+          state.lastBeepSecond = wholeSecondsLeft;
+          sound.countdownTick(wholeSecondsLeft <= 10);
+        }
+
+        if (state.timeRemaining <= 0) {
+          endGame('time');
+          return;
+        }
+      }
+
+      if (state.turret.recoil > 0) {
+        state.turret.recoil = Math.max(0, state.turret.recoil - dt * 35);
+      }
+
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0 && state.questionQueue.length > 0 && state.enemies.length < 3) {
+        spawnEnemy();
+        state.spawnTimer = state.spawnInterval;
+      }
+
+      // Обновление снарядов
+      for (let i = state.bullets.length - 1; i >= 0; i--) {
+        const b = state.bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        if (b.x < -50 || b.x > state.width + 50 || b.y < -50 || b.y > state.height + 50) {
+          state.bullets.splice(i, 1);
+          continue;
+        }
+
+        for (let j = state.enemies.length - 1; j >= 0; j--) {
+          const enemy = state.enemies[j];
+          if (checkBulletEnemyCollision(b, enemy)) {
+            state.bullets.splice(i, 1);
+
+            if (b.option === enemy.data.answer) {
+              sound.hitCorrect();
+              const gained = 100 * state.combo;
+              state.score += gained;
+              state.combo++;
+              state.maxCombo = Math.max(state.maxCombo, state.combo);
+              state.correctStreak++;
+              state.solvedCount++;
+              state.timeRemaining += 10;
+              updateTimerUI();
+              addFloatingText(enemy.x, enemy.y - 48, '+10 СЕКУНД', '#38bdf8');
+
+              if (state.correctStreak === 5) {
+                if (state.lives < 5) {
+                  state.lives++;
+                  addFloatingText(enemy.x, enemy.y - 30, '+1 ЖИЗНЬ!', '#34d399');
+                  showFeedback('Пять правильных ответов подряд! Восстановлена одна жизнь.', true);
+                } else {
+                  addFloatingText(enemy.x, enemy.y - 30, 'КОМБО x5!', '#34d399');
+                  showFeedback('Пять правильных ответов подряд! Запас жизней уже полный.', true);
+                }
+              }
+
+              if (state.correctStreak === 10) {
+                state.explosiveMode = true;
+                showFeedback('Десять правильных ответов подряд! Включён режим взрывов — вопросы эффектно взрываются при правильном ответе.', true);
+              }
+
+              if (state.explosiveMode) {
+                spawnQuestionExplosion(enemy.x, enemy.y);
+              } else {
+                spawnParticles(enemy.x, enemy.y, '#10b981', 24);
+              }
+              addFloatingText(enemy.x, enemy.y - 12, `${enemy.data.answer} (+${gained})`, '#34d399');
+              if (state.correctStreak !== 5 && state.correctStreak !== 10) {
+                showFeedback(`Верно: «${enemy.data.answer}». ${enemy.data.explain}`, true);
+              }
+
+              state.enemies.splice(j, 1);
+              refreshAmmoPalette();
+
+              if (state.enemies.length === 0 && state.questionQueue.length > 0) {
+                state.spawnTimer = 0.35;
+              }
+            } else {
+              sound.hitWrong();
+              state.combo = 1;
+              state.correctStreak = 0;
+              state.explosiveMode = false;
+              state.timeRemaining = Math.max(0, state.timeRemaining - 5);
+              updateTimerUI();
+              addFloatingText(enemy.x, enemy.y - 42, '−5 СЕКУНД', '#fb7185');
+              enemy.flashColor = '#f43f5e';
+              enemy.flashTimer = 0.45;
+              enemy.baseSpeed += 16;
+              enemy.speed = enemy.baseSpeed * state.dropSpeedMultiplier;
+
+              spawnParticles(b.x, b.y, '#f43f5e', 14);
+              addFloatingText(enemy.x, enemy.y - 14, `Не «${b.option}»!`, '#fb7185');
+              showFeedback(`Неверно («${b.option}»). ${enemy.data.explain}`, false);
+              recordMistake(enemy.data, b.option);
+            }
+            break;
+          }
+        }
+      }
+
+      // Обновление мишеней
+      const dangerLineY = state.turret.y - 44;
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const enemy = state.enemies[i];
+        enemy.y += enemy.speed * dt;
+        enemy.wobblePhase += dt * 2.2;
+
+        if (enemy.flashTimer > 0) {
+          enemy.flashTimer -= dt;
+          if (enemy.flashTimer <= 0) enemy.flashColor = null;
+        }
+
+        if (enemy.y + enemy.height / 2 >= dangerLineY) {
+          sound.damage();
+          state.lives--;
+          state.combo = 1;
+          state.correctStreak = 0;
+          state.explosiveMode = false;
+          state.solvedCount++;
+
+          spawnParticles(enemy.x, enemy.y, '#f43f5e', 24);
+          addFloatingText(enemy.x, enemy.y - 10, `Ответ: ${enemy.data.answer}`, '#f43f5e');
+          showFeedback(`Пропущено! Ответ: «${enemy.data.answer}». ${enemy.data.explain}`, false);
+          recordMistake(enemy.data, null);
+
+          state.enemies.splice(i, 1);
+          refreshAmmoPalette();
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 34 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+
+      updateHUD();
+
+      if (state.lives <= 0 || (state.questionQueue.length === 0 && state.enemies.length === 0)) {
+        endGame();
+      }
+    }
+
+    function updateHUD() {
+      ui.score.textContent = state.score;
+      ui.combo.textContent = 'x' + state.combo;
+      ui.solved.textContent = `${Math.min(state.solvedCount, TARGET_QUESTIONS)}/${TARGET_QUESTIONS}`;
+      ui.lives.textContent = '♥'.repeat(Math.max(0, state.lives)) + '♡'.repeat(Math.max(0, 5 - state.lives));
+      ui.gameState.textContent = state.mode;
+      ui.enemiesCount.textContent = state.enemies.length;
+      ui.bulletsCount.textContent = state.bullets.length;
+      ui.journalCount.textContent = state.mistakesLog.length;
+    }
+
+    /**
+     * =========================================================================
+     * 5. ОТРИСОВКА КООРДИНАТНОЙ СЕТКИ, ВЕКТОРОВ И МИШЕНЕЙ
+     * =========================================================================
+     */
+    function drawGridAndAxes() {
+      const step = 40;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)';
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+      for (let x = 0; x < state.width; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, state.height);
+      }
+      for (let y = 0; y < state.height; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(state.width, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(state.turret.x, 0);
+      ctx.lineTo(state.turret.x, state.height);
+      ctx.moveTo(0, state.turret.y);
+      ctx.lineTo(state.width, state.turret.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const dangerY = state.turret.y - 44;
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(24, dangerY);
+      ctx.lineTo(state.width - 24, dangerY);
+      ctx.stroke();
+    }
+
+    function drawAimVectorAndProtractor() {
+      const tx = state.turret.x;
+      const ty = state.turret.y;
+      const angle = state.turret.angle;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 62, -Math.PI, 0);
+      ctx.stroke();
+
+      for (let deg = 0; deg <= 180; deg += 30) {
+        const rad = (-deg * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(tx + Math.cos(rad) * 56, ty + Math.sin(rad) * 56);
+        ctx.lineTo(tx + Math.cos(rad) * 66, ty + Math.sin(rad) * 66);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.arc(tx, ty, 62, angle, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      const laserDist = Math.min(920, Math.hypot(state.mouse.x - tx, state.mouse.y - ty));
+      const endX = tx + Math.cos(angle) * laserDist;
+      const endY = ty + Math.sin(angle) * laserDist;
+
+      const grad = ctx.createLinearGradient(tx, ty, endX, endY);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.75)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.15)');
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(endX, endY, 8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '600 11px Consolas, monospace';
+      ctx.fillText(`(${Math.round(endX)}, ${Math.round(endY)})`, endX + 12, endY - 8);
+      ctx.restore();
+    }
+
+    function drawTurret() {
+      const { x, y, angle, radius, recoil } = state.turret;
+      const activeOption = state.ammoPalette[state.selectedAmmoIndex] || '?';
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(8 - recoil, -9, 32, 18, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '800 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = activeOption.length > 6 ? activeOption.slice(0, 6) + '…' : activeOption;
+      ctx.fillText(label, 0, 1);
+
+      ctx.restore();
+    }
+
+    function drawEnemies() {
+      const priorityEnemy = state.enemies.reduce((lowest, enemy) =>
+        !lowest || enemy.y > lowest.y ? enemy : lowest, null);
+
+      for (const enemy of state.enemies) {
+        const isPriority = enemy === priorityEnemy;
+        const wobbleX = Math.sin(enemy.wobblePhase) * 3.5;
+        const cx = enemy.x + wobbleX;
+        const cy = enemy.y;
+        const hw = enemy.width / 2;
+        const hh = enemy.height / 2;
+        const meta = SUBJECT_META[enemy.data.subject] || SUBJECT_META.ALL;
+
+        ctx.save();
+
+        if (isPriority && !enemy.flashColor) {
+          const pulse = 0.72 + Math.sin(performance.now() / 170) * 0.18;
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 18 + pulse * 10;
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(cx - hw - 3, cy - hh - 3, enemy.width + 6, enemy.height + 6, 16);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.fillStyle = enemy.flashColor ? 'rgba(244, 63, 94, 0.36)' : 'rgba(15, 23, 42, 0.94)';
+        ctx.strokeStyle = enemy.flashColor || (isPriority ? '#facc15' : meta.color);
+        ctx.lineWidth = isPriority ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(cx - hw, cy - hh, enemy.width, enemy.height, 13);
+        ctx.fill();
+        ctx.stroke();
+
+        if (isPriority) {
+          ctx.fillStyle = '#facc15';
+          ctx.font = '900 11px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('▼ ОТВЕЧАТЬ СЕЙЧАС', cx, cy - hh - 9);
+        }
+
+        ctx.fillStyle = meta.color;
+        ctx.font = '700 10.5px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(meta.short.toUpperCase(), cx, cy - hh + 5);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 15.5px Segoe UI, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(enemy.data.prompt, cx, cy + 7);
+
+        ctx.restore();
+      }
+    }
+
+    function drawBullets() {
+      for (const b of state.bullets) {
+        ctx.save();
+        ctx.fillStyle = '#10b981';
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#052e16';
+        ctx.font = '800 11px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const shortTxt = b.option.length > 5 ? b.option.slice(0, 5) : b.option;
+        ctx.fillText(shortTxt, b.x, b.y + 1);
+        ctx.restore();
+      }
+    }
+
+    function drawParticlesAndText() {
+      for (const p of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const ft of state.floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.fillStyle = ft.color;
+        ctx.font = '700 14px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, state.width, state.height);
+      drawGridAndAxes();
+      drawAimVectorAndProtractor();
+      drawEnemies();
+      drawBullets();
+      drawTurret();
+      drawParticlesAndText();
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+      state.lastTime = now;
+
+      state.frameCounter++;
+      state.fpsTimer += dt;
+      if (state.fpsTimer >= 0.5) {
+        state.fps = Math.round(state.frameCounter / state.fpsTimer);
+        ui.fps.textContent = state.fps;
+        state.frameCounter = 0;
+        state.fpsTimer = 0;
+      }
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    /**
+     * =========================================================================
+     * 6. СОБЫТИЯ ИНТЕРФЕЙСА, ВЫБОР ПРЕДМЕТА И ИТОГОВАЯ ОЦЕНКА
+     * =========================================================================
+     */
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      state.mouse.x = e.clientX - rect.left;
+      state.mouse.y = e.clientY - rect.top;
+
+      const canHint = GAME_DIFFICULTIES[state.gameDifficulty].hints;
+      let hoveredEnemy = null;
+      if (canHint && state.mode === GAME_STATE.PLAYING) {
+        for (let i = state.enemies.length - 1; i >= 0; i--) {
+          const enemy = state.enemies[i];
+          const wobbleX = Math.sin(enemy.wobblePhase) * 3.5;
+          if (Math.abs(state.mouse.x - (enemy.x + wobbleX)) <= enemy.width / 2 &&
+              Math.abs(state.mouse.y - enemy.y) <= enemy.height / 2) {
+            hoveredEnemy = enemy;
+            break;
+          }
+        }
+      }
+      const answerHint = hoveredEnemy ? hoveredEnemy.data.answer : null;
+      if (answerHint !== state.hoveredAnswer) {
+        state.hoveredAnswer = answerHint;
+        renderAmmoButtons();
+      }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      if (state.hoveredAnswer !== null) {
+        state.hoveredAnswer = null;
+        renderAmmoButtons();
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0) {
+        const rect = canvas.getBoundingClientRect();
+        state.mouse.x = e.clientX - rect.left;
+        state.mouse.y = e.clientY - rect.top;
+        fireBullet();
+      }
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        const rect = canvas.getBoundingClientRect();
+        state.mouse.x = e.touches[0].clientX - rect.left;
+        state.mouse.y = e.touches[0].clientY - rect.top;
+        fireBullet();
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      // Секретная комбинация Alt+P независимо останавливает/возобновляет таймер.
+      // Проверка стоит раньше обычной клавиши P, открывающей журнал ошибок.
+      if (e.altKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        if (state.mode === GAME_STATE.PLAYING) {
+          state.timerPaused = !state.timerPaused;
+          updateTimerUI();
+          showFeedback(state.timerPaused ? 'Таймер остановлен' : 'Обратный отсчёт продолжен', true);
+        }
+        return;
+      }
+
+      if (e.key >= '1' && e.key <= '6') {
+        selectAmmo(parseInt(e.key, 10) - 1);
+      } else if (e.key === ' ' && state.mode === GAME_STATE.PLAYING) {
+        e.preventDefault();
+        fireBullet();
+      } else if (e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'з') {
+        if (state.mode === GAME_STATE.PLAYING) openJournal();
+        else if (state.mode === GAME_STATE.PAUSED) closeJournal();
+      }
+    });
+
+    document.querySelectorAll('.subj-card-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.subject = btn.dataset.subject;
+        syncSelectorsUI();
+      });
+    });
+
+    document.querySelectorAll('.game-diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.gameDifficulty = btn.dataset.gameDifficulty;
+        document.querySelectorAll('.game-diff-btn').forEach(item => {
+          item.classList.toggle('selected', item === btn);
+        });
+        const cfg = GAME_DIFFICULTIES[state.gameDifficulty];
+        state.timeRemaining = cfg.seconds;
+        state.timerPaused = false;
+        state.lastBeepSecond = null;
+        updateTimerUI();
+        ui.dropSpeedSlider.min = String(cfg.minSpeed);
+        if (Number(ui.dropSpeedSlider.value) < cfg.minSpeed) {
+          ui.dropSpeedSlider.value = String(cfg.minSpeed);
+        }
+        state.dropSpeedMultiplier = Number(ui.dropSpeedSlider.value);
+        ui.dropSpeedValue.textContent = state.dropSpeedMultiplier.toFixed(1).replace('.', ',') + '×';
+      });
+    });
+
+    document.querySelectorAll('.diff-btn:not(.game-diff-btn)').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.level = btn.dataset.level;
+        syncSelectorsUI();
+      });
+    });
+
+    ui.dropSpeedSlider.addEventListener('input', (e) => {
+      const minSpeed = GAME_DIFFICULTIES[state.gameDifficulty].minSpeed;
+      if (Number(e.target.value) < minSpeed) e.target.value = String(minSpeed);
+      state.dropSpeedMultiplier = Number(e.target.value);
+      ui.dropSpeedValue.textContent = state.dropSpeedMultiplier.toFixed(1).replace('.', ',') + '×';
+      for (const enemy of state.enemies) {
+        enemy.speed = enemy.baseSpeed * state.dropSpeedMultiplier;
+      }
+    });
+
+    ui.liveSubjectSelect.addEventListener('change', (e) => {
+      state.subject = e.target.value;
+      syncSelectorsUI();
+      if (state.mode === GAME_STATE.PLAYING) {
+        state.questionQueue = buildQuestionQueue(state.subject, state.level);
+        state.enemies = [];
+        spawnEnemy();
+        refreshAmmoPalette();
+        showFeedback(`Выбран предмет: ${SUBJECT_META[state.subject].name}`, true);
+      }
+    });
+
+    ui.liveLevelSelect.addEventListener('change', (e) => {
+      state.level = e.target.value;
+      syncSelectorsUI();
+      if (state.mode === GAME_STATE.PLAYING) {
+        state.questionQueue = buildQuestionQueue(state.subject, state.level);
+        state.enemies = [];
+        spawnEnemy();
+        refreshAmmoPalette();
+        showFeedback(`Уровень сложности: ${state.level} класс`, true);
+      }
+    });
+
+    ui.musicFile.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (state.musicObjectUrl) URL.revokeObjectURL(state.musicObjectUrl);
+      state.musicObjectUrl = URL.createObjectURL(file);
+      gameMusic.src = state.musicObjectUrl;
+      ui.musicFileName.textContent = `Выбран трек: ${file.name}`;
+      gameMusic.load();
+    });
+
+    ui.recordsTable.addEventListener('click', (event) => {
+      const deleteButton = event.target.closest('[data-delete-record]');
+      if (!deleteButton) return;
+      const recordId = deleteButton.getAttribute('data-delete-record');
+      const profile = loadPlayerProfile();
+      const before = profile.records.length;
+      profile.records = profile.records.filter(record => String(record.id) !== recordId);
+      if (profile.records.length !== before) {
+        savePlayerProfile(profile);
+        renderPlayerProfile();
+      }
+    });
+
+    document.getElementById('btn-open-records-start').addEventListener('click', openRecords);
+    document.getElementById('btn-open-records-result').addEventListener('click', openRecords);
+    document.getElementById('btn-close-records').addEventListener('click', closeRecords);
+    document.getElementById('btn-reset-achievements').addEventListener('click', () => {
+      if (!window.confirm('Сбросить всю коллекцию достижений? Рекорды останутся без изменений.')) return;
+      const profile = loadPlayerProfile();
+      profile.achievements = {};
+      savePlayerProfile(profile);
+      renderPlayerProfile();
+      showFeedback('Коллекция достижений сброшена. Рекорды сохранены.', true);
+    });
+
+    document.getElementById('btn-start-game').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', startGame);
+
+    document.getElementById('btn-menu').addEventListener('click', () => {
+      state.mode = GAME_STATE.MENU;
+      gameMusic.pause();
+      updateTimerUI();
+      updateHUD();
+      syncSelectorsUI();
+      ui.journalOverlay.classList.add('hidden');
+      ui.gameoverOverlay.classList.add('hidden');
+      ui.recordsOverlay.classList.add('hidden');
+      ui.startOverlay.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-back-menu').addEventListener('click', () => {
+      state.mode = GAME_STATE.MENU;
+      gameMusic.pause();
+      updateTimerUI();
+      updateHUD();
+      syncSelectorsUI();
+      ui.gameoverOverlay.classList.add('hidden');
+      ui.recordsOverlay.classList.add('hidden');
+      ui.startOverlay.classList.remove('hidden');
+    });
+
+    function renderMistakesHTML(container) {
+      if (state.mistakesLog.length === 0) {
+        container.innerHTML = `
+          <div class="mistake-item learned">
+            <div class="mistake-word">Ошибок нет! Отличный результат!</div>
+            <div class="mistake-rule">Все встреченные задания выполнены верно с первого попадания.</div>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.mistakesLog.map(item => {
+        const sName = SUBJECT_META[item.subject]?.short || item.subject;
+        return `
+          <div class="mistake-item">
+            <div class="mistake-word">
+              [${sName}] ${item.prompt} → <span class="highlight">${item.answer}</span>
+              <span style="font-size:12px; color:#fb7185; margin-left:8px;">
+                (ваш выбор: ${item.userAnswer})
+              </span>
+            </div>
+            <div class="mistake-rule">${item.explain}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openJournal() {
+      if (state.mode !== GAME_STATE.PLAYING) return;
+      state.mode = GAME_STATE.PAUSED;
+      gameMusic.pause();
+      updateTimerUI();
+      updateHUD();
+      renderMistakesHTML(document.getElementById('journal-list'));
+      ui.journalOverlay.classList.remove('hidden');
+    }
+
+    function closeJournal() {
+      if (state.mode !== GAME_STATE.PAUSED) return;
+      state.mode = GAME_STATE.PLAYING;
+      state.lastTime = performance.now();
+      if (gameMusic.src) gameMusic.play().catch(() => {});
+      updateTimerUI();
+      updateHUD();
+      ui.journalOverlay.classList.add('hidden');
+    }
+
+    document.getElementById('btn-pause').addEventListener('click', openJournal);
+    document.getElementById('btn-journal').addEventListener('click', openJournal);
+    document.getElementById('btn-resume').addEventListener('click', closeJournal);
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      btnSound.textContent = sound.enabled ? '🔊' : '🔇';
+    });
+
+    function endGame(reason = 'complete') {
+      if (state.mode === GAME_STATE.GAMEOVER) return;
+      state.mode = GAME_STATE.GAMEOVER;
+      gameMusic.pause();
+      updateTimerUI();
+      updateHUD();
+
+      const mistakesCount = state.mistakesLog.length;
+      let grade = 5;
+      if (state.lives <= 0 || mistakesCount >= 6) grade = 2;
+      else if (mistakesCount >= 4) grade = 3;
+      else if (mistakesCount >= 2) grade = 4;
+
+      const gradeBadge = document.getElementById('final-grade');
+      gradeBadge.textContent = grade;
+      gradeBadge.className = 'grade-badge grade-' + grade;
+
+      document.getElementById('final-title').textContent =
+        state.lives <= 0 ? 'Щит полигона пробит!' :
+        reason === 'time' ? 'Время вышло!' : 'Миссия выполнена!';
+
+      const { unlockedNow, elapsedFormatted } = saveCompletedRun(reason, grade);
+      const subjLabel = SUBJECT_META[state.subject]?.name || 'Микс';
+      document.getElementById('final-stats').innerHTML =
+        `Игрок: <b>${escapeHTML(state.playerName)}</b> • Сложность: <b>${GAME_DIFFICULTIES[state.gameDifficulty].label}</b> • Предмет: <b>${subjLabel}</b> (${state.level} кл.) • Время: <b>${elapsedFormatted}</b> • Счёт: <b>${state.score}</b> • Макс. комбо: <b>x${state.maxCombo}</b> • Ошибок: <b>${mistakesCount}</b>`;
+
+      ui.runAchievements.textContent = unlockedNow.length
+        ? 'Новые достижения: ' + unlockedNow.join(' · ')
+        : 'Новых достижений в этой миссии нет. Продолжайте тренироваться!';
+      renderMistakesHTML(document.getElementById('final-mistakes-list'));
+      ui.gameoverOverlay.classList.remove('hidden');
+    }
+
+    window.onload = function () {
+      syncSelectorsUI();
+      const initialDifficulty = GAME_DIFFICULTIES[state.gameDifficulty];
+      ui.dropSpeedSlider.min = String(initialDifficulty.minSpeed);
+      state.timeRemaining = initialDifficulty.seconds;
+      updateTimerUI();
+      renderAmmoButtons();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
