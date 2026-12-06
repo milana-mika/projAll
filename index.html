@@ -233,11 +233,11 @@
   <div class="w-full bg-acid text-void border-b border-void overflow-hidden py-1.5 select-none relative z-40">
     <div class="flex whitespace-nowrap animate-marquee font-mono text-xs font-bold tracking-wider uppercase">
       <span class="mx-6">★ ITMOUSE // ORBITAL ARCHIVE OS v2.6</span>
-      <span class="mx-6">● LOCAL DIRECTORY READY: 09 ARTIFACTS MOUNTED</span>
+      <span class="mx-6">● LOCAL DIRECTORY READY: 10 ARTIFACTS MOUNTED</span>
       <span class="mx-6">▲ WEBGL / THREE.JS / PYTHON / WEB AUDIO / UI ENGINEERING</span>
       <span class="mx-6">◆ CLICK ANY ARTIFACT TO LAUNCH OR INSPECT LIVE</span>
       <span class="mx-6">★ ITMOUSE // ORBITAL ARCHIVE OS v2.6</span>
-      <span class="mx-6">● LOCAL DIRECTORY READY: 09 ARTIFACTS MOUNTED</span>
+      <span class="mx-6">● LOCAL DIRECTORY READY: 10 ARTIFACTS MOUNTED</span>
       <span class="mx-6">▲ WEBGL / THREE.JS / PYTHON / WEB AUDIO / UI ENGINEERING</span>
       <span class="mx-6">◆ CLICK ANY ARTIFACT TO LAUNCH OR INSPECT LIVE</span>
     </div>
@@ -266,7 +266,7 @@
       <!-- Navigation Pills -->
       <nav class="hidden lg:flex items-center gap-1 bg-obsidian/90 p-1 rounded-2xl border border-borderline font-mono text-xs">
         <a href="#cinema-deck" class="interactive px-3.5 py-1.5 rounded-xl text-gray-300 hover:text-void hover:bg-acid transition-colors" data-cursor="PLAY">[01] SHOWREEL</a>
-        <a href="#archive-grid" class="interactive px-3.5 py-1.5 rounded-xl text-gray-300 hover:text-void hover:bg-acid transition-colors" data-cursor="INDEX">[02] ПРОЕКТЫ (08)</a>
+        <a href="#archive-grid" class="interactive px-3.5 py-1.5 rounded-xl text-gray-300 hover:text-void hover:bg-acid transition-colors" data-cursor="INDEX">[02] ПРОЕКТЫ (09)</a>
         <a href="#terminal-spec" class="interactive px-3.5 py-1.5 rounded-xl text-gray-300 hover:text-void hover:bg-acid transition-colors" data-cursor="INFO">[03] СТЕК &amp; ФАЙЛЫ</a>
       </nav>
 
@@ -314,7 +314,7 @@
           </h1>
 
           <p class="text-gray-300 text-base sm:text-lg max-w-2xl leading-relaxed">
-            Добро пожаловать в пространственный терминал проектов <strong class="text-white">ITMouse</strong>. Здесь собраны 3D-симуляторы на Three.js, математические RPG-игры, AI-конструкторы промптов, Telegram-боты на Python и генеративные утилиты. Запускайте любой модуль прямо в окне предпросмотра или открывайте в новой вкладке.
+            Добро пожаловать в пространственный терминал проектов <strong class="text-white">ITMouse</strong>. Здесь собраны 3D-симуляторы на Three.js, математические RPG-игры, векторные полигоны знаний, AI-конструкторы промптов, Telegram-боты на Python и генеративные утилиты. Запускайте любой модуль прямо в окне предпросмотра или открывайте в новой вкладке.
           </p>
         </div>
 
@@ -334,12 +334,12 @@
         <div class="cyber-card cyber-card-cyan rounded-3xl p-6 flex flex-col justify-between">
           <div class="flex items-center justify-between font-mono text-xs text-gray-400 mb-4">
             <span>// TELEMETRY</span>
-            <span class="text-cyber">09 FILES</span>
+            <span class="text-cyber">10 FILES</span>
           </div>
 
           <div class="grid grid-cols-3 gap-3 my-2">
             <div class="bg-void/80 border border-borderline rounded-2xl p-3 text-center">
-              <div class="font-display font-black text-2xl text-acid">06</div>
+              <div class="font-display font-black text-2xl text-acid">07</div>
               <div class="font-mono text-[10px] text-gray-400 mt-1">WEB APPS</div>
             </div>
             <div class="bg-void/80 border border-borderline rounded-2xl p-3 text-center">
@@ -542,7 +542,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 pt-4">
           <div id="category-filters" class="flex flex-wrap gap-2 font-mono text-xs">
             <button type="button" data-filter="all" class="filter-pill interactive px-4 py-2 rounded-xl bg-acid text-void font-bold transition-all" data-cursor="ALL">
-              ВСЕ МОДУЛИ (08)
+              ВСЕ МОДУЛИ (09)
             </button>
             <button type="button" data-filter="web" class="filter-pill interactive px-4 py-2 rounded-xl bg-obsidian border border-borderline text-gray-300 hover:border-acid transition-all" data-cursor="WEB">
               ВЕБ-ПРИЛОЖЕНИЯ
@@ -559,7 +559,7 @@
           </div>
 
           <div id="filter-status" class="font-mono text-xs text-gray-400">
-            ОТОБРАЖЕНО: <span class="text-acid font-bold">8</span> / 8
+            ОТОБРАЖЕНО: <span class="text-acid font-bold">9</span> / 9
           </div>
         </div>
       </div>
@@ -703,6 +703,20 @@
       },
       {
         id: '03',
+        title: 'Школьный Вектор: Полигон Знаний',
+        subtitle: '2D-шутер с векторным прицелом и 6 предметами',
+        file: 'Школьный_вектор.html',
+        type: 'html',
+        categories: ['games', 'web'],
+        spanClass: 'lg:col-span-12',
+        accent: 'acid',
+        badge: 'VECTOR // CANVAS 2D SHOOTER',
+        description: 'Образовательный 2D-шутер на Canvas с расчётом угла вектора прицеливания (atan2), координатной сеткой, транспортиром, заданиями по 6 школьным предметам (5–6 и 7–9 классы), рекордами, достижениями и журналом ошибок.',
+        tags: ['Canvas 2D', 'Вектор atan2', '6 Предметов', 'Рекорды и достижения'],
+        icon: '🎯'
+      },
+      {
+        id: '04',
         title: 'BizSpark 100',
         subtitle: 'Генератор-слот стартапов в стиле Cyberpunk Glass',
         file: '100 бизнес идей.html',
@@ -716,7 +730,7 @@
         icon: '💎'
       },
       {
-        id: '04',
+        id: '05',
         title: 'PromptCraft Studio',
         subtitle: 'Конструктор и тренажёр AI-промптов (RTF & CARE)',
         file: 'генератор промтов.html',
@@ -730,7 +744,7 @@
         icon: '🧠'
       },
       {
-        id: '05',
+        id: '06',
         title: 'Научная Викторина',
         subtitle: 'Интеллектуальный квиз с нейросетью и Web Audio',
         file: 'викторина.html',
@@ -744,7 +758,7 @@
         icon: '⚛️'
       },
       {
-        id: '06',
+        id: '07',
         title: 'Мульти-Портал Приложений',
         subtitle: '6 повседневных утилит в едином рабочем пространстве',
         file: 'калькулятор.html',
@@ -758,7 +772,7 @@
         icon: '🎛️'
       },
       {
-        id: '07',
+        id: '08',
         title: 'Telegram-бот расписания',
         subtitle: 'Python бот школьного расписания и звонков',
         file: 'botPacnicaHie.py',
@@ -773,7 +787,7 @@
         icon: '🤖'
       },
       {
-        id: '08',
+        id: '09',
         title: 'Путешествие капли воды',
         subtitle: 'Образовательный научный комикс о круговороте',
         file: 'комикс капля.jfif',
@@ -1113,7 +1127,7 @@ if __name__ == "__main__":
           stack: p.tags.slice(0, 2).join(', '),
           href: p.file
         })),
-        { id: '09', file: 'tg-bot.zip', name: 'Архив проекта Telegram-бота', stack: 'ZIP Archive / Python', href: 'tg-bot.zip' }
+        { id: '10', file: 'tg-bot.zip', name: 'Архив проекта Telegram-бота', stack: 'ZIP Archive / Python', href: 'tg-bot.zip' }
       ];
 
       manifestTableBody.innerHTML = allFiles.map(item => `
